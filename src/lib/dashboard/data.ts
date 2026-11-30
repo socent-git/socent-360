@@ -60,7 +60,9 @@ export async function loadData(db: Q): Promise<Data | null> {
     const x: Rd = { measure: r.measure, label: r.label, num: r.num, text: r.text, period: r.period, source: r.source, extra: r.extra || {}, asOf: r.as_of, recordedAt: r.recorded_at };
     if (r.org_id) {
       const o = byId.get(r.org_id); if (!o) continue;
-      if (r.measure.startsWith("attr:")) { const k = r.measure.slice(5); if (!o.attr[k] || r.recorded_at > (o as any)["_t_" + k]) { o.attr[k] = r.text; (o as any)["_t_" + k] = r.recorded_at; } continue; }
+      if (r.measure.startsWith("attr:")) { /* team corrections win over the workbook; otherwise the newest value */
+        const k = r.measure.slice(5); const pri = /^Confirmed by the/.test(r.source) ? 1 : 0; const cur = (o as any)["_p_" + k] ?? -1;
+        if (pri > cur || (pri === cur && r.recorded_at > (o as any)["_t_" + k])) { o.attr[k] = r.text; (o as any)["_t_" + k] = r.recorded_at; (o as any)["_p_" + k] = pri; } continue; }
       push(o.r, r.measure, x);
     } else if (r.subject === "portfolio") push(portfolio, r.measure, x);
     else if (String(r.subject).startsWith("cohort:")) push(cohortRows, r.subject.slice(7), x);
@@ -76,6 +78,12 @@ export async function loadData(db: Q): Promise<Data | null> {
   for (const s of subjects.values()) s.states = (s.r.get("impact_geo") || []).filter(g => g.label === "State named" && g.text).map(g => g.text!);
   for (const o of byId.values()) {
     for (const g of o.r.get("impact_geo") || []) { if (g.label === "State named" && g.text) { if (!o.states.includes(g.text)) o.states.push(g.text); o.geoRecorded = true; } else if (g.label === "Pan India") { o.panIndia = true; o.geoRecorded = true; } }
+    for (const k of Object.keys(o.attr)) if (o.attr[k] === "__not_recorded__") delete o.attr[k];
+    if (o.attr.legal_name) o.legal = o.attr.legal_name;
+    if (o.attr.headquarters === undefined && (o as any)._p_headquarters === 1) o.hq = null;
+    if (o.attr.year_founded === undefined && (o as any)._p_year_founded === 1) o.yearFounded = null;
+    if (o.attr.year_incorporated === undefined && (o as any)._p_year_incorporated === 1) o.yearIncorporated = null;
+    if (o.attr.sector) { const s = SECTORS.find(x => x.name === o.attr.sector); if (s) { o.sector = s.id; o.sectorName = s.name; } }
     o.hqState = o.attr.hq_state ? toMapCode(o.attr.hq_state) : null;
     o.bookStatus = (o.r.get("book_status") || [])[0]?.text || null;
     if (o.attr.legal_name) o.legal = o.attr.legal_name;

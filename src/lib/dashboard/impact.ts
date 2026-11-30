@@ -81,6 +81,13 @@ export function computeImpact(D: Data, f: Filters) {
       const ch = ps.map(p => p.change!).sort((a, b) => a - b); const med = ch.length ? ch[Math.floor(ch.length / 2)] : null;
       return { pairs: ps, grew: ps.filter(p => p.change! > 0.005).length, flat: ps.filter(p => Math.abs(p.change!) <= 0.005).length, fell: ps.filter(p => p.change! < -0.005).length, median: med, orgs: new Set(ps.map(p => p.id)).size,
         tip: { definition: "Growth between the April 2025 and July 2026 readings, only for measures an analyst has confirmed are the same (or comparable). Different measures are never compared.", source: "Key Metrics (April 2025); Catalysts for Change (July 2026); analyst review in data/measure-links.json", period: "April 2025 → July 2026", coverage: `${ps.length} measures · ${new Set(ps.map(p => p.id)).size} organisations` } as Tip }; })(),
+    spread: (() => { /* how reach is spread across organisations: uses figures already in memory (no extra database work) */
+      const xs = orgReach.map(x => x.p).filter(p => p > 0).sort((a, b) => b - a); const T = sum(xs);
+      const bands = [[0, 1e4, "under 10K"], [1e4, 1e5, "10K–1 lakh"], [1e5, 1e6, "1–10 lakh"], [1e6, 1e7, "10 lakh–1 crore"], [1e7, Infinity, "1 crore+"]] as const;
+      return { n: xs.length, total: T, top5: T ? sum(xs.slice(0, 5)) / T : null, top10: T ? sum(xs.slice(0, 10)) / T : null, median: xs.length ? xs[Math.floor(xs.length / 2)] : null,
+        bands: bands.map(([a, b, l], i) => { const v = xs.filter(p => p >= a && p < b); return { key: String(i), label: l, n: v.length, share: T ? sum(v) / T : 0 }; }),
+        largest: orgReach.slice().sort((a, b) => b.p - a.p).slice(0, 5).map(x => (x.o as any).name),
+        tip: { definition: "How the people reached are spread across organisations: how much of the total the largest organisations account for, and how many organisations work at each scale.", source: "Catalysts for Change submissions, with the book's adjustments", period: "Life to date, July 2026", coverage: `${xs.length} organisations reporting` } as Tip }; })(),
     reach, heat, sectors: SECTORS.map(s => s.name),
     notes: { reporting: repAll.length, total: filtered ? orgs.length : orgs.length, overlap: edu.overlap, idr: !filtered }
   };

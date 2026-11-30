@@ -101,5 +101,42 @@
       "name": "Rocket Learning",
       "reason": "Projected lifetime figure ($4 billion), excluded by the book."
     }
+  ],
+  "identity": [
+    {
+      "org": "ORG-110",
+      "why": "The register's directory row for AVA Creations carried Anthill Creations' details (legal name, website, description, founders, head office). AVA Creations is a different organisation.",
+      "set": {
+        "legal_name": "AVA Creations Social Impact Foundation",
+        "founders": "Arup Kumar, Anu Mandal",
+        "founder_background": "Arup Kumar\nAnu Mandal",
+        "sector": "Employment and Entrepreneurship",
+        "founder_gender": "Women & Men"
+      },
+      "clear": [
+        "website",
+        "website_url",
+        "description",
+        "description_2026",
+        "mission",
+        "headquarters",
+        "hq_state",
+        "emails",
+        "phones",
+        "contact_source",
+        "founder_linkedin_1",
+        "founder_linkedin_2",
+        "catalysts_page",
+        "operating_text",
+        "year_founded",
+        "year_incorporated"
+      ],
+      "sources": {
+        "legal_name": "Catalysts for Change awards list",
+        "founders": "Catalysts for Change awards tally",
+        "sector": "Catalysts for Change grant-multiplier sheet (thematic: Employment)",
+        "founder_gender": "Programme records: 2 founders, 1 woman"
+      }
+    }
   ]
 }

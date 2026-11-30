@@ -157,6 +157,8 @@ export function drill(D: Data, f: Filters, kind: string, key: string) {
   else if (kind === "award") { orgs = orgs.filter(o => all(o, "award").some(a => a.label === key)); title = key; }
   else if (kind === "pan") { orgs = orgs.filter(o => o.panIndia); title = "Working across India"; }
   else if (kind === "funded") { orgs = orgs.filter(o => g(o).length); title = "Organisations funded"; }
+  else if (kind === "reach") { const B = [[0, 1e4, "under 10K"], [1e4, 1e5, "10K–1 lakh"], [1e5, 1e6, "1–10 lakh"], [1e6, 1e7, "10 lakh–1 crore"], [1e7, Infinity, "1 crore+"]] as const; const [a, b, l] = B[Number(key)] || B[0];
+    orgs = orgs.filter(o => { const p = val(o, "participants_ltd"); if (p == null) return false; const q = p + sum(all(o, "participants_adjustment").map(r => r.num)); return q > 0 && q >= a && q < b; }); title = `Reach of ${l}`; }
   /* organisations outside the register (named in a source but not one of the 153), so lists match their tiles */
   const outside: string[] = [];
   if (!anyFilter(f) && kind === "status") for (const s of D.subjects.values()) { const b = first(s, "book_status")?.text || ""; if (key === "closed" ? /closed/i.test(b) : key === "nodata" ? /did not/i.test(b) : /submitted/i.test(b) && !/did not/i.test(b)) outside.push(s.name); }

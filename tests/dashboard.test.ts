@@ -49,14 +49,14 @@ describe.skipIf(!have)("overview (approved image)", () => {
     expect(r.awards.total).toBe(450); expect(r.awards.bookTotal).toBe(454); expect(r.awards.orgs).toBe(96);
     expect(r.journey.map(j => [j.orgs, Cr(j.amount)])).toEqual([[126, 18.16], [35, 17.28], [17, 13.13], [14, 14.44], [3, 6]]);
     expect(r.journey.map(j => j.link)).toEqual([null, 23, 17, 12, 3]);
-    expect(r.maps.work.length).toBe(31); expect(r.maps.pan.length).toBe(6); expect(r.maps.hqRecorded).toBe(130); expect(Math.round(r.maps.top3Share! * 100)).toBe(66);
-    expect(r.sectors.map(s => s.n)).toEqual([41, 13, 10, 32, 11, 20, 26]);
+    expect(r.maps.work.length).toBe(31); expect(r.maps.pan.length).toBe(6); expect(r.maps.hqRecorded).toBe(129); expect(Math.round(r.maps.top3Share! * 100)).toBe(66);
+    expect(r.sectors.map(s => s.n)).toEqual([40, 13, 10, 32, 12, 20, 26]); // AVA Creations is Employment, not Education
     expect(r.donors[0].donor).toBe("Meta"); expect(Cr(r.donors[0].value)).toBe(37.59); expect(Math.round(r.topDonorShare! * 100)).toBe(46);
   });
   it("filters: Health & Well-being", () => {
     const r = computeOverview(D, { sector: "health_wellbeing" });
     expect(r.supported.n).toBe(13); expect(Cr(r.capital.total)).toBe(11.98); expect(r.employees.ft).toBe(604); expect(r.raised.total).toBeCloseTo(279.05, 1);
-    expect(r.sectors.find(s => s.id === "education_learning")!.n).toBe(41); // the sector chart ignores its own filter
+    expect(r.sectors.find(s => s.id === "education_learning")!.n).toBe(40); // the sector chart ignores its own filter
   });
   it("never counts a missing value as zero", () => {
     const r = computeOverview(D, { sector: "agro_aquatic" });
@@ -81,7 +81,7 @@ describe.skipIf(!have)("impact (approved images)", () => {
     const a: any = (computeImpact(D, { sector: "agro_aquatic" }) as any).sector;
     expect([a.orgs, a.reporting, Cr(a.disbursed), a.ft, a.pt, a.states]).toEqual([10, 5, 6.78, 238, 22, 6]); expect(a.incomeEnabled).toBeCloseTo(16.3, 1);
     const e: any = (computeImpact(D, { sector: "education_learning" }) as any).sector;
-    expect([e.orgs, Cr(e.disbursed), e.womenLed, e.genderKnown]).toEqual([41, 18.45, 25, 38]); expect(e.education).toBeTruthy();
+    expect([e.orgs, Cr(e.disbursed), e.womenLed, e.genderKnown]).toEqual([40, 18.45, 24, 37]); expect(e.education).toBeTruthy();
   });
 });
 
@@ -137,6 +137,16 @@ describe.skipIf(!have)("history is never overwritten", () => {
   it("undoing the first import removes only what it added", async () => {
     const [before] = await db.query<any>(`select count(*)::int n from reading`);
     expect(before.n).toBeGreaterThan(6000); expect(firstImport).toBeTruthy();
+  });
+});
+
+describe.skipIf(!have)("team corrections", () => {
+  it("AVA Creations has its own details, not Anthill Creations'", () => {
+    const o = D.orgs.find(x => x.code === "ORG-110")!; const p: any = profile(D, o.id);
+    expect(p.legal).toBe("AVA Creations Social Impact Foundation"); expect(p.sectorName).toBe("Employment and Entrepreneurship");
+    expect([p.website, p.hq, p.about.description, p.yearFounded]).toEqual([null, null, null, null]);
+    expect(p.founders.cards.map((f: any) => f.name)).toEqual(["Arup Kumar", "Anu Mandal"]);
+    const a: any = profile(D, D.orgs.find(x => x.name === "Anthill Creations")!.id); expect(a.legal).toBe("Anthill Creations Foundation");
   });
 });
 

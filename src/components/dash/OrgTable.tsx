@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Info, SectorTabs, FilterBar, Live, useFilters, useData, RED, SECTOR_COL } from "./ui";
+import { Info, SectorTabs, FilterBar, Live, useFilters, useData, RED, SECTOR_COL, LoadError } from "./ui";
 
 const STATUS: Record<string, [string, string]> = { operating: ["#2a6b46", "Operating"], nodata: ["#939a9b", "Operating · no 2026 data"], closed: [RED, "Shut down"], unknown: ["#c4cbcb", "Status not recorded"] };
 type SortKey = "name" | "year" | "sector" | "hq" | "raised";
@@ -8,7 +8,7 @@ const PER = 20;
 
 export function OrgTable({ staff }: { staff: boolean }) {
   const [f, set] = useFilters();
-  const { d, err, loading } = useData<any>("/api/dashboard/organisations", { filters: f });
+  const { d, err, loading, retry } = useData<any>("/api/dashboard/organisations", { filters: f });
   const [q, setQ] = useState(""); const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: "name", dir: 1 }); const [page, setPage] = useState(0);
   const [founded, setFounded] = useState(""); const [hq, setHq] = useState(""); const [status, setStatus] = useState("");
   const rows = useMemo(() => {
@@ -29,7 +29,7 @@ export function OrgTable({ staff }: { staff: boolean }) {
     const csv = [cols, ...rows.map((o: any) => [o.name, o.legal, o.year, o.sectorName, o.about, o.hq, [o.pan ? "Pan India" : "", ...o.states, ...o.intl].filter(Boolean).join("; "), ...(staff ? [o.raised] : []), STATUS[o.status][1]])].map(r => r.map(esc).join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "socent360-organisations.csv"; a.click();
   };
-  if (err) return <div className="errbox">{err}</div>;
+  if (err) return <LoadError err={err} retry={retry} />;
   return <div className="dash">
     <div className="band tight">
       <div className="bh"><div><h1>our organisations</h1><div className="sub">All {d?.total ?? "…"} organisations the^delta has supported · click a row for the full profile</div></div><Live at={d?.importedAt} /></div>

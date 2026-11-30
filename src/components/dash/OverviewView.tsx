@@ -1,17 +1,17 @@
 "use client";
 import { useState } from "react";
-import { Info, HSplit, MiniBars, Ring, Spark, Bar, IndiaMap, Legend, Treemap, SectorTabs, FilterBar, Drill, DrillReq, Live, useFilters, useData, cr, crv, n0, pct, big, RED, DARK, SLATE, SC, SC2, stateName } from "./ui";
+import { Info, HSplit, MiniBars, Ring, Spark, Bar, IndiaMap, Legend, Treemap, SectorTabs, FilterBar, Drill, DrillReq, Live, useFilters, useData, cr, crv, n0, pct, big, RED, DARK, SLATE, SC, SC2, stateName, LoadError } from "./ui";
 
 const STREAM_COL = ["#ffffff", "#f6b3b3", "#ee8282", "rgba(255,255,255,.55)", "rgba(255,255,255,.38)", "rgba(255,255,255,.26)", "rgba(255,255,255,.18)"];
 
 export function OverviewView({ staff }: { staff: boolean }) {
   const [f, set] = useFilters();
-  const { d, err, loading } = useData<any>("/api/dashboard/overview", { filters: f });
+  const { d, err, loading, retry } = useData<any>("/api/dashboard/overview", { filters: f });
   const [drill, setDrill] = useState<DrillReq>(null);
   const [mapPop, setMapPop] = useState<string | null>(null);
   const [award, setAward] = useState<string | null>(null);
   const open = (kind: string, key = "") => setDrill({ kind, key });
-  if (err) return <div className="errbox">{err}</div>;
+  if (err) return <LoadError err={err} retry={retry} />;
   if (!d && loading) return <div className="loading">Loading the latest numbers…</div>;
   if (!d || d.empty) return <div className="errbox">No register has been imported yet. An Admin can import it from Settings › Import register.</div>;
   const c = d.capital, st = d.status, fo = d.founders, workCounts = Object.fromEntries(d.maps.work.map((s: any) => [s.code, s.n]));

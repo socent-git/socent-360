@@ -124,12 +124,18 @@ export function useFilters(): [Filters, (k: keyof Filters, v?: string) => void] 
 }
 export function useData<T>(url: string, body: unknown) {
   const [d, setD] = useState<T | null>(null); const [err, setErr] = useState<string | null>(null); const [loading, setLoading] = useState(true);
-  const key = JSON.stringify(body);
-  useEffect(() => { let live = true; setLoading(true);
-    fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: key }).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || "Couldn't load the numbers."); if (live) { setD(j); setErr(null); } })
-      .catch(e => live && setErr(e.message)).finally(() => live && setLoading(false));
-    return () => { live = false; }; }, [url, key]);
-  return { d, err, loading };
+  const key = JSON.stringify(body); const [attempt, setAttempt] = useState(0);
+  useEffect(() => { let live = true; setLoading(true); setErr(null);
+    /* never spin forever: give up after 40 seconds and say why */
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 40000);
+    fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: key, signal: ctl.signal })
+      .then(async r => { const txt = await r.text(); let j: any = null; try { j = JSON.parse(txt); } catch { /* not JSON */ }
+        if (!r.ok) throw new Error(j?.error || (r.status === 504 ? "The server took too long to answer (timeout)." : `The server answered with an error (${r.status}).`));
+        if (!j) throw new Error("The server's answer couldn't be read."); if (live) setD(j); })
+      .catch(e => live && setErr(e.name === "AbortError" ? "The numbers took longer than 40 seconds to load." : e.message))
+      .finally(() => { clearTimeout(timer); if (live) setLoading(false); });
+    return () => { live = false; clearTimeout(timer); ctl.abort(); }; }, [url, key, attempt]);
+  return { d, err, loading, retry: () => setAttempt(a => a + 1) };
 }
 
 /* ---------- the organisations behind a number ---------- */
@@ -145,6 +151,10 @@ export function Drill({ req, f, onClose }: { req: DrillReq; f: Filters; onClose:
     <ul>{(d?.orgs || []).map(o => <li key={o.id || o.name}>{o.id ? <a href={`/organisations/${o.id}`}>{o.name}</a> : <b>{o.name}</b>}<span>{o.sector}{o.detail ? ` · ${o.detail}` : ""}</span></li>)}</ul></aside></>;
 }
 
+export function LoadError({ err, retry }: { err: string; retry: () => void }) {
+  return <div className="dash"><div className="errbox"><b>{err}</b><p style={{ margin: "8px 0 12px", color: "#4e5557" }}>Try again. If it keeps happening, an Admin can open <a href="/api/health" target="_blank" rel="noreferrer">/api/health</a> to see which step is slow.</p>
+    <button type="button" onClick={retry} style={{ background: "#b21010", color: "#fff", border: 0, padding: "8px 16px", fontWeight: 700 }}>Try again</button></div></div>;
+}
 export function Live({ at }: { at?: string | null }) {
   const t = at ? new Date(at) : null;
   return <span className="live"><i className="dot" />Live · updates with every new submission{t ? ` · last data ${t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}, ${t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</span>;

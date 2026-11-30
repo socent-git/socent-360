@@ -1,16 +1,16 @@
 "use client";
 import { useState } from "react";
-import { Info, HSplit, MiniBars, Ring, Bar, IndiaMap, Legend, SectorTabs, FilterBar, Drill, DrillReq, Live, useFilters, useData, crv, n0, pct, big, lakh, RED, DARK, SLATE, SC, SECTOR_COL, SECTOR_ORDER } from "./ui";
+import { Info, HSplit, MiniBars, Ring, Bar, IndiaMap, Legend, SectorTabs, FilterBar, Drill, DrillReq, Live, useFilters, useData, crv, n0, pct, big, lakh, RED, DARK, SLATE, SC, SECTOR_COL, SECTOR_ORDER, LoadError } from "./ui";
 
 const fmtM = (v: number | null | undefined) => (v == null ? "—" : v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(/\.0$/, "")}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : n0(v));
 const measureVal = (m: { value: number | null; text: string | null }) => (m.value != null ? (m.value >= 1e5 ? lakh(m.value) : n0(m.value)) : m.text || "—");
 
 export function ImpactView({ staff }: { staff: boolean }) {
   const [f, set] = useFilters();
-  const { d, err, loading } = useData<any>("/api/dashboard/impact", { filters: f });
+  const { d, err, loading, retry } = useData<any>("/api/dashboard/impact", { filters: f });
   const [drill, setDrill] = useState<DrillReq>(null);
   const [pick, setPick] = useState<number>(-1);
-  if (err) return <div className="errbox">{err}</div>;
+  if (err) return <LoadError err={err} retry={retry} />;
   if (!d && loading) return <div className="loading">Loading the latest numbers…</div>;
   if (!d || d.empty) return <div className="errbox">No register has been imported yet.</div>;
   const open = (kind: string, key = "") => setDrill({ kind, key });

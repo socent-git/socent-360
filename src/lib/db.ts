@@ -16,9 +16,12 @@ export async function getDb(): Promise<Db> {
     if (!url) throw new Error("DATABASE_URL is not set. See README.");
     const postgres = (await import("postgres")).default;
     const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 20, connect_timeout: 15, ssl: url.includes("localhost") ? false : "require" });
+    /* JSON parameters are sent as text and converted by Postgres. Without this, the driver encodes them twice
+       ("cannot call jsonb_to_recordset on a non-array"). */
+    const fix = (text: string) => text.replace(/\$(\d+)::jsonb/g, "$$$1::text::jsonb");
     prod = {
-      query: async (text, params = []) => (await sql.unsafe(text, params as any[])) as any[],
-      tx: async fn => (await sql.begin(async t => fn({ query: async (text, params = []) => (await t.unsafe(text, params as any[])) as any[] }))) as any
+      query: async (text, params = []) => (await sql.unsafe(fix(text), params as any[])) as any[],
+      tx: async fn => (await sql.begin(async t => fn({ query: async (text, params = []) => (await t.unsafe(fix(text), params as any[])) as any[] }))) as any
     };
   }
   return prod;

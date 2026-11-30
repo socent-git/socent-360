@@ -5,7 +5,7 @@ export function viewerOverview(r: any) {
 }
 export function viewerImpact(r: any) {
   r.reach = r.reach.map((x: any) => ({ ...x, value: null, measures: [] }));
-  r.income.top = []; r.publicFunds.list = [];
+  r.income.top = []; r.publicFunds.list = []; if (r.growth) r.growth.pairs = r.growth.pairs.map((p: any) => ({ ...p, from: null, to: null }));
   if (r.sector) r.sector.orgList = r.sector.orgList.map((o: any) => ({ ...o, value: null }));
   return r;
 }

@@ -46,7 +46,7 @@ describe.skipIf(!have)("overview (approved image)", () => {
   it("multiplier, awards, journey, maps, sectors, donors", () => {
     const r = computeOverview(D, {});
     expect(r.multiplier.value).toBeCloseTo(10.14693382, 6); expect(r.multiplier.cohorts.length).toBe(11);
-    expect(r.awards.total).toBe(450); expect(r.awards.bookTotal).toBe(454); expect(r.awards.orgs).toBe(95);
+    expect(r.awards.total).toBe(450); expect(r.awards.bookTotal).toBe(454); expect(r.awards.orgs).toBe(96);
     expect(r.journey.map(j => [j.orgs, Cr(j.amount)])).toEqual([[126, 18.16], [35, 17.28], [17, 13.13], [14, 14.44], [3, 6]]);
     expect(r.journey.map(j => j.link)).toEqual([null, 23, 17, 12, 3]);
     expect(r.maps.work.length).toBe(31); expect(r.maps.pan.length).toBe(6); expect(r.maps.hqRecorded).toBe(130); expect(Math.round(r.maps.top3Share! * 100)).toBe(66);
@@ -100,7 +100,7 @@ describe.skipIf(!have)("organisations and profile (approved images)", () => {
     expect(p.stages.map((s: any) => s.funded)).toEqual([true, true, false, true, false]);
     expect(p.funding.map((x: any) => x.value)).toEqual([1.07, 5.5, 8.7, 9.7, 8]);
     expect(p.team).toEqual([{ period: "31 May 2026", ft: 78, pt: 114 }]);
-    expect(p.impact.rows.find((r: any) => /Apprenticeships/.test(r.measure)).flag).toBe("possible");
+    expect(p.impact.rows.find((r: any) => /Apprenticeships/.test(r.measure)).change).toBe("▲ 300%");
     expect(p.readiness.map((r: any) => [r.before, r.after])).toEqual([[3.5, 4.8], [3, 4.5], [3.25, 5]]);
   });
 });

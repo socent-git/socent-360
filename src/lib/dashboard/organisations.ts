@@ -1,7 +1,21 @@
 /* SocEnt 360 · Organisations: the table of all organisations, and the full profile of one. */
-import { Data, Org, Filters, scope, val, all, first, sum, SECTOR_NAME, STATE_NAMES, options } from "./data";
+import { Data, Org, Rd, Filters, scope, val, all, first, sum, SECTOR_NAME, STATE_NAMES, options } from "./data";
 import { founders } from "./overview";
 
+import LINKS from "../../../data/measure-links.json";
+type Link = { org: string; from: string; to: string; relation: "same" | "comparable"; fromScale?: number; toScale?: number; note?: string };
+const startsWith = (label: string | null, want: string) => !!label && (label === want || label.startsWith(want.slice(0, 40)));
+/* the analyst-reviewed pairs of readings that measure the same (or a comparable) thing */
+export function linkedPairs(o: Org) {
+  const rs = all(o, "impact"); const out: { link: Link; from: Rd; to: Rd; a: number; b: number; change: number | null }[] = [];
+  for (const l of (LINKS as any).links as Link[]) { if (l.org !== o.code) continue;
+    const from = rs.find(r => r.period === "April 2025" && r.label === l.from), to = rs.find(r => r.period === "July 2026" && startsWith(r.label, l.to));
+    if (!from || !to || from.num == null || to.num == null) continue;
+    const a = from.num * (l.fromScale || 1), b = to.num * (l.toScale || 1);
+    out.push({ link: l, from, to, a, b, change: a ? b / a - 1 : null }); }
+  return out;
+}
+export const unitChecks = (o: Org) => ((LINKS as any).unit_checks as { org: string; label: string; note: string }[]).filter(u => u.org === o.code);
 const STATUS = (b: string | null) => (!b ? "unknown" : /closed/i.test(b) ? "closed" : /did not/i.test(b) ? "nodata" : "operating");
 
 export function listOrganisations(D: Data, f: Filters) {
@@ -69,14 +83,24 @@ export function profile(D: Data, id: string) {
   const used = new Set<string>();
   const latest = periods[periods.length - 1], prev = periods.length > 1 ? periods[periods.length - 2] : null;
   const fmtv = (r: { num: number | null; text: string | null } | undefined) => (r ? (r.num != null ? fmtNum(r.num) : r.text) : null);
+  const pairs = linkedPairs(o); const checks = unitChecks(o);
+  const pct = (c: number) => (Math.abs(c) < 0.005 ? "no change" : `${c >= 0 ? "▲" : "▼"} ${Math.round(Math.abs(c) * 100)}%`);
+  const reviewed = ((LINKS as any).reviewed || []).includes(o.code);
   for (const r of readings.filter(x => x.period === latest)) {
-    const same = prev ? readings.find(x => x.period === prev && norm(x.label || "") === norm(r.label || "")) : undefined;
-    const similar = !same && prev ? readings.find(x => x.period === prev && !used.has(x.label!) && key(x.label || "").some(w => key(r.label || "").includes(w))) : undefined;
-    if (same) used.add(same.label!); if (similar) used.add(similar.label!);
-    const ch = same && same.num && r.num != null ? `${r.num >= same.num ? "▲" : "▼"} ${Math.round(Math.abs(r.num / same.num - 1) * 100)}%` : similar ? "possible match · Admin to confirm" : prev ? "new measure" : "first reading";
-    rowsI.push({ measure: r.label!, values: { ...(prev ? { [prev]: same ? fmtv(same) : similar ? `${fmtv(similar)} (${similar.label})` : null } : {}), [latest]: fmtv(r) }, change: ch, flag: same ? "same" : similar ? "possible" : "new" });
+    const pr = pairs.find(p => p.to === r);
+    const chk = checks.find(c => startsWith(r.label, c.label));
+    if (pr) { used.add(pr.from.label!);
+      const ch = pr.change == null ? "—" : pct(pr.change);
+      const note = [pr.link.relation === "comparable" ? "comparable measure" : null, pr.link.note || null, pr.change != null && pr.change < -0.25 ? "sharp fall, worth checking" : null].filter(Boolean).join(" · ");
+      rowsI.push({ measure: r.label!, values: { ...(prev ? { [prev]: `${fmtNum(pr.a)}${pr.from.label !== r.label ? ` (${pr.from.label})` : ""}` } : {}), [latest]: fmtNum(pr.b) + (pr.link.toScale ? ` (reported as ${r.num})` : "") },
+        change: note ? `${ch} · ${note}` : ch, flag: pr.change != null && pr.change < -0.25 ? "possible" : "same" });
+      continue; }
+    const similar = prev && !reviewed ? readings.find(x => x.period === prev && !used.has(x.label!) && !pairs.some(p => p.from === x) && key(x.label || "").some(w => key(r.label || "").includes(w))) : undefined;
+    if (similar) used.add(similar.label!);
+    rowsI.push({ measure: r.label!, values: { ...(prev ? { [prev]: similar ? `${fmtv(similar)} (${similar.label})` : null } : {}), [latest]: fmtv(r) },
+      change: chk ? `check units · ${chk.note}` : similar ? "possible match · Admin to confirm" : prev ? (reviewed ? "new measure · not comparable with April" : "new measure") : "first reading", flag: chk || similar ? "possible" : "new" });
   }
-  if (prev) for (const r of readings.filter(x => x.period === prev && !used.has(x.label!))) rowsI.push({ measure: r.label!, values: { [prev]: fmtv(r), [latest]: null }, change: "not in latest submission", flag: "dropped" });
+  if (prev) for (const r of readings.filter(x => x.period === prev && !used.has(x.label!) && (x.num != null || x.text))) rowsI.push({ measure: r.label!, values: { [prev]: fmtv(r), [latest]: null }, change: "not in latest submission", flag: "dropped" });
   const incPeople = val(o, "income_people"), incCr = val(o, "income_enabled_cr"), incAvg = val(o, "income_avg_increase");
   if (incCr) rowsI.unshift({ measure: "Extra income earned by the people it serves (FY 2025-26)", values: { ...(prev ? { [prev]: null } : {}), [latest || "July 2026"]: `₹${fmtNum(incCr)} Cr` }, change: `new · ${incPeople ? fmtNum(incPeople) + " people" : ""}${incAvg ? `, ₹${fmtNum(incAvg)} each` : ""}`, flag: "new" });
   const pub = first(o, "public_funds_unlocked_cr");

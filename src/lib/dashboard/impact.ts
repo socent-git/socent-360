@@ -1,6 +1,7 @@
 /* SocEnt 360 · Impact (all sectors, and one sector). Every figure is calculated here from active readings. */
 import { Data, Filters, Org, Subject, scope, grantsIn, anyFilter, val, all, sum, first, SECTORS, SECTOR_NAME, STATE_NAMES, options } from "./data";
 import type { Tip } from "./overview";
+import { linkedPairs } from "./organisations";
 
 const WHO: Record<string, string> = {
   education_learning: "Students, teachers, schools", health_wellbeing: "Patients, health workers", agro_aquatic: "Farmers, fishers, forest communities",
@@ -76,6 +77,10 @@ export function computeImpact(D: Data, f: Filters) {
       tip: { definition: "Government budgets and schemes alumni helped unlock, as reported and used in the book.", source: "Catalysts for Change › Government funds unlocked", period: "Life to date", coverage: `${pub.length} organisations${pubExcluded.length ? ` · ${pubExcluded.map(x => x.name).join(", ")} not in the book total` : ""}` } as Tip },
     pwd: { total: sum(pwd.map(x => x.n)), list: pwd, tip: { definition: "Persons with disabilities supported, as reported.", source: "Catalysts for Change › participant workings", period: "Life to date", coverage: `${new Set(pwd.map(x => x.name)).size} organisations` } as Tip },
     courtrooms: { total: court.length ? sum(court) : null, tip: { definition: "Courtrooms using Adalat AI's tools. The book describes this as about 25% of India's courtrooms; the national total is not in the source data.", source: "Catalysts for Change › Impact", period: "Life to date", coverage: "1 organisation" } as Tip },
+    growth: (() => { const ps = orgs.flatMap(o => linkedPairs(o).map(p => ({ id: o.id, org: o.name, sector: o.sector, measure: p.to.label, from: p.a, to: p.b, change: p.change, relation: p.link.relation, note: p.link.note || null }))).filter(p => p.change != null).sort((a, b) => b.change! - a.change!);
+      const ch = ps.map(p => p.change!).sort((a, b) => a - b); const med = ch.length ? ch[Math.floor(ch.length / 2)] : null;
+      return { pairs: ps, grew: ps.filter(p => p.change! > 0.005).length, flat: ps.filter(p => Math.abs(p.change!) <= 0.005).length, fell: ps.filter(p => p.change! < -0.005).length, median: med, orgs: new Set(ps.map(p => p.id)).size,
+        tip: { definition: "Growth between the April 2025 and July 2026 readings, only for measures an analyst has confirmed are the same (or comparable). Different measures are never compared.", source: "Key Metrics (April 2025); Catalysts for Change (July 2026); analyst review in data/measure-links.json", period: "April 2025 → July 2026", coverage: `${ps.length} measures · ${new Set(ps.map(p => p.id)).size} organisations` } as Tip }; })(),
     reach, heat, sectors: SECTORS.map(s => s.name),
     notes: { reporting: repAll.length, total: filtered ? orgs.length : orgs.length, overlap: edu.overlap, idr: !filtered }
   };

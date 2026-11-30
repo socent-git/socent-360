@@ -1,0 +1,339 @@
+{
+  "_about": "Analyst review (November 2026) of every organisation that reported impact in April 2025 (Key Metrics) and July 2026 (Catalysts for Change). Each link says two readings measure the same thing ('same') or a closely comparable thing ('comparable'). 'scale' converts a value reported in other units (e.g. 2 = 2 million). Admin can edit this file; growth is calculated only for linked pairs. 'reviewed' lists organisations whose measures have all been reviewed; for them no automatic 'possible match' is suggested.",
+  "links": [
+    {
+      "org": "ORG-108",
+      "from": "courtrooms",
+      "to": "Scale: Number of Courts Reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-036",
+      "from": "Students Impacted",
+      "to": "Students Benefited",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-036",
+      "from": "Schools Reached",
+      "to": "Schools",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-109",
+      "from": "Schools Reached",
+      "to": "Schools Engaged",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-109",
+      "from": "Teachers Reached",
+      "to": "Educators Trained",
+      "relation": "comparable",
+      "note": "reached vs trained"
+    },
+    {
+      "org": "ORG-042",
+      "from": "Students Impacted",
+      "to": "Children supported through quality education",
+      "relation": "comparable"
+    },
+    {
+      "org": "ORG-078",
+      "from": "Health Beneficiaries",
+      "to": "Beneficiaries reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-137",
+      "from": "mm readers",
+      "to": "Reach (per month)",
+      "relation": "same",
+      "fromScale": 1000000,
+      "note": "April reported in millions"
+    },
+    {
+      "org": "ORG-014",
+      "from": "Students Impacted",
+      "to": "students reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-031",
+      "from": "Health Beneficiaries",
+      "to": "Number of target beneficiaries reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-062",
+      "from": "Students Impacted",
+      "to": "Children impacted",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-062",
+      "from": "Teachers Reached",
+      "to": "Public school teachers impacted",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-062",
+      "from": "Schools Reached",
+      "to": "Public schools impacted",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-141",
+      "from": "Livelihoods Created",
+      "to": "Placed/ Self-Employed",
+      "relation": "comparable",
+      "note": "livelihoods created vs people placed or self-employed"
+    },
+    {
+      "org": "ORG-020",
+      "from": "Students Impacted",
+      "to": "Number of students impacted by Madhi's programme",
+      "relation": "same",
+      "toScale": 1000000,
+      "note": "July reported in millions"
+    },
+    {
+      "org": "ORG-020",
+      "from": "Teachers Reached",
+      "to": "Number of teachers trained by Madhi’s Programmes",
+      "relation": "comparable",
+      "note": "reached vs trained"
+    },
+    {
+      "org": "ORG-022",
+      "from": "Students Impacted",
+      "to": "Children",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-038",
+      "from": "PWDs Reached",
+      "to": "Beneficiaries Empowered",
+      "relation": "comparable",
+      "note": "the book counts these 6,500 as persons with disabilities"
+    },
+    {
+      "org": "ORG-039",
+      "from": "Women Empowered",
+      "to": "Adolescent girls impacted",
+      "relation": "comparable"
+    },
+    {
+      "org": "ORG-052",
+      "from": "Students Impacted",
+      "to": "No of students reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-052",
+      "from": "Schools Reached",
+      "to": "No of schools covered",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-052",
+      "from": "Teachers Reached",
+      "to": "No of teachers trained",
+      "relation": "comparable",
+      "note": "reached vs trained"
+    },
+    {
+      "org": "ORG-114",
+      "from": "People Reached",
+      "to": "Citizens Accessed Government Benefits",
+      "relation": "comparable"
+    },
+    {
+      "org": "ORG-135",
+      "from": "Students Impacted",
+      "to": "Number of Students Reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-135",
+      "from": "Teachers Reached",
+      "to": "Number of Teachers Reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-135",
+      "from": "Schools Reached",
+      "to": "Number of Schools Reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-012",
+      "from": "Students Impacted",
+      "to": "Students Impacted",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-018",
+      "from": "Apprenticeships enabled",
+      "to": "Total Apprenticeships Engaged for Employability",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-018",
+      "from": "Students Impacted",
+      "to": "Children enrolled under Right to Education (RTE)",
+      "relation": "comparable",
+      "note": "the students RightWalk reaches are children enrolled under RTE"
+    },
+    {
+      "org": "ORG-081",
+      "from": "Students Impacted",
+      "to": "Students reached from underserved communities",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-081",
+      "from": "Teachers Reached",
+      "to": "Educators upskilled to facilitate joyful, creative learning",
+      "relation": "comparable",
+      "note": "reached vs upskilled"
+    },
+    {
+      "org": "ORG-040",
+      "from": "Students Impacted",
+      "to": "Number of children served in crisis affected geographies",
+      "relation": "comparable"
+    },
+    {
+      "org": "ORG-092",
+      "from": "Livelihoods created",
+      "to": "Provided livelihood for women across India",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-107",
+      "from": "schemes unlocked",
+      "to": "Citizens unlocked the benefit of atleast 1 social security scheme",
+      "relation": "comparable",
+      "note": "schemes unlocked vs citizens who unlocked at least one"
+    },
+    {
+      "org": "ORG-083",
+      "from": "Students Impacted",
+      "to": "Direct students impacted",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-083",
+      "from": "Schools Reached",
+      "to": "Government schools onboarded",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-001",
+      "from": "Students Impacted",
+      "to": "Students Impacted",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-001",
+      "from": "Teachers Reached",
+      "to": "Teachers Reached",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-001",
+      "from": "Schools Reached",
+      "to": "Government Schools Supported",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-117",
+      "from": "People skilled",
+      "to": "Students trained and certified",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-056",
+      "from": "Students Impacted",
+      "to": "Total students impacted",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-085",
+      "from": "Children’s records digitized",
+      "to": "Digitised Children in CCIs",
+      "relation": "same"
+    },
+    {
+      "org": "ORG-096",
+      "from": "Students Impacted",
+      "to": "No. of students impacted",
+      "relation": "same",
+      "note": "large fall: the July figure may cover one programme only; worth checking"
+    }
+  ],
+  "unit_checks": [
+    {
+      "org": "ORG-140",
+      "label": "Direct reach (in numbers)",
+      "note": "Reported as 1, against 2 lakh families in April 2025; likely a unit or entry error"
+    },
+    {
+      "org": "ORG-005",
+      "label": "Students Reached Through Digital Labs",
+      "note": "Reported as 1; likely in lakhs or a typing error"
+    },
+    {
+      "org": "ORG-018",
+      "label": "Funds Unlocked",
+      "note": "Reported as 2; likely $2 billion (the book uses $500 million)"
+    }
+  ],
+  "reviewed": [
+    "ORG-001",
+    "ORG-004",
+    "ORG-005",
+    "ORG-007",
+    "ORG-010",
+    "ORG-011",
+    "ORG-012",
+    "ORG-014",
+    "ORG-018",
+    "ORG-020",
+    "ORG-021",
+    "ORG-022",
+    "ORG-030",
+    "ORG-031",
+    "ORG-036",
+    "ORG-038",
+    "ORG-039",
+    "ORG-040",
+    "ORG-042",
+    "ORG-052",
+    "ORG-056",
+    "ORG-062",
+    "ORG-078",
+    "ORG-081",
+    "ORG-083",
+    "ORG-085",
+    "ORG-087",
+    "ORG-092",
+    "ORG-096",
+    "ORG-098",
+    "ORG-104",
+    "ORG-107",
+    "ORG-108",
+    "ORG-109",
+    "ORG-112",
+    "ORG-114",
+    "ORG-117",
+    "ORG-135",
+    "ORG-137",
+    "ORG-138",
+    "ORG-140",
+    "ORG-141",
+    "ORG-143",
+    "ORG-144"
+  ]
+}

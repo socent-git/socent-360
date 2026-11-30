@@ -142,7 +142,7 @@ export function Drill({ req, f, onClose }: { req: DrillReq; f: Filters; onClose:
   if (!req) return null;
   return <><div className="drill-bg" onClick={onClose} /><aside className="drill" role="dialog" aria-label="Organisations">
     <header><div><h3>{d?.title || "Loading…"}</h3><div className="note" style={{ marginTop: 2 }}>{d ? `${d.orgs.length} organisation${d.orgs.length === 1 ? "" : "s"}` : ""}</div></div><button className="x" onClick={onClose} aria-label="Close">×</button></header>
-    <ul>{(d?.orgs || []).map(o => <li key={o.id}><a href={`/organisations/${o.id}`}>{o.name}</a><span>{o.sector}{o.detail ? ` · ${o.detail}` : ""}</span></li>)}</ul></aside></>;
+    <ul>{(d?.orgs || []).map(o => <li key={o.id || o.name}>{o.id ? <a href={`/organisations/${o.id}`}>{o.name}</a> : <b>{o.name}</b>}<span>{o.sector}{o.detail ? ` · ${o.detail}` : ""}</span></li>)}</ul></aside></>;
 }
 
 export function Live({ at }: { at?: string | null }) {

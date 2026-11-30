@@ -10,5 +10,6 @@ export const POST = handle(async (req: Request) => {
   if (!D) return { title: "No data yet", orgs: [] };
   const r = drill(D, f, String(body.kind || "").slice(0, 20), String(body.key || "").slice(0, 120));
   return { title: r.title, orgs: r.orgs.sort((a, b) => a.name.localeCompare(b.name)).map(o => { const fr = first(o, "funds_raised_fy");
-    return { id: o.id, name: o.name, sector: o.sectorName, detail: staff ? [o.hq ? `HQ ${o.hq}` : null, fr?.num != null ? `raised ₹${fr.num.toFixed(2)} Cr in FY26` : null].filter(Boolean).join(" · ") : undefined }; }) };
+    return { id: o.id, name: o.name, sector: o.sectorName, detail: staff ? [o.hq ? `HQ ${o.hq}` : null, fr?.num != null ? `raised ₹${fr.num.toFixed(2)} Cr in FY26` : null].filter(Boolean).join(" · ") : undefined }; })
+    .concat((r.outside || []).sort().map(n => ({ id: "", name: n, sector: "Not in the register", detail: "Named in Catalysts for Change" }))) };
 });

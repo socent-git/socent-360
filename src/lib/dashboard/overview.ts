@@ -157,5 +157,8 @@ export function drill(D: Data, f: Filters, kind: string, key: string) {
   else if (kind === "award") { orgs = orgs.filter(o => all(o, "award").some(a => a.label === key)); title = key; }
   else if (kind === "pan") { orgs = orgs.filter(o => o.panIndia); title = "Working across India"; }
   else if (kind === "funded") { orgs = orgs.filter(o => g(o).length); title = "Organisations funded"; }
-  return { title, orgs };
+  /* organisations outside the register (named in a source but not one of the 153), so lists match their tiles */
+  const outside: string[] = [];
+  if (!anyFilter(f) && kind === "status") for (const s of D.subjects.values()) { const b = first(s, "book_status")?.text || ""; if (key === "closed" ? /closed/i.test(b) : key === "nodata" ? /did not/i.test(b) : /submitted/i.test(b) && !/did not/i.test(b)) outside.push(s.name); }
+  return { title, orgs, outside };
 }

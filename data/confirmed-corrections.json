@@ -2,28 +2,104 @@
   "_about": "Facts confirmed by the the^delta team that are not in the workbook. The importer stores each as a reading with this file named as its source, so they keep their history and can be changed here. Identity information about founders is recorded only as counts per organisation; names are never shown.",
   "source": "Confirmed by the the^delta team (SocEnt 360 set-up, November 2026)",
   "aliases": [
-    { "org": "ORG-018", "alias": "RWF" },
-    { "org": "ORG-018", "alias": "RightWalk Foundation (RWF)" },
-    { "org": "ORG-018", "alias": "Right Walk" },
-    { "org": "ORG-021", "alias": "SSS" },
-    { "org": "ORG-137", "alias": "India Development Review" },
-    { "org": "ORG-093", "alias": "Sols's ARC" },
-    { "org": "ORG-093", "alias": "Sols Arc" },
-    { "org": "ORG-019", "alias": "Leadership For Skilled Education Foundation" },
-    { "org": "ORG-066", "alias": "Rocket Learning" },
-    { "org": "ORG-098", "alias": "CareLeavers Inner Circle (CLiC) Forum" },
-    { "org": "ORG-109", "alias": "Asudé" },
-    { "org": "ORG-088", "alias": "Inclusive Divyangjan Entrepreneur Association" },
-    { "org": "ORG-051", "alias": "Humsafar Driver Safety Foundation" }
+    {
+      "org": "ORG-018",
+      "alias": "RWF"
+    },
+    {
+      "org": "ORG-018",
+      "alias": "RightWalk Foundation (RWF)"
+    },
+    {
+      "org": "ORG-018",
+      "alias": "Right Walk"
+    },
+    {
+      "org": "ORG-021",
+      "alias": "SSS"
+    },
+    {
+      "org": "ORG-137",
+      "alias": "India Development Review"
+    },
+    {
+      "org": "ORG-093",
+      "alias": "Sols's ARC"
+    },
+    {
+      "org": "ORG-093",
+      "alias": "Sols Arc"
+    },
+    {
+      "org": "ORG-019",
+      "alias": "Leadership For Skilled Education Foundation"
+    },
+    {
+      "org": "ORG-066",
+      "alias": "Rocket Learning"
+    },
+    {
+      "org": "ORG-098",
+      "alias": "CareLeavers Inner Circle (CLiC) Forum"
+    },
+    {
+      "org": "ORG-109",
+      "alias": "Asudé"
+    },
+    {
+      "org": "ORG-088",
+      "alias": "Inclusive Divyangjan Entrepreneur Association"
+    },
+    {
+      "org": "ORG-051",
+      "alias": "Humsafar Driver Safety Foundation"
+    },
+    {
+      "org": "ORG-006",
+      "alias": "ffem"
+    },
+    {
+      "org": "ORG-017",
+      "alias": "Samagra"
+    },
+    {
+      "org": "ORG-025",
+      "alias": "Ecohabits"
+    },
+    {
+      "org": "ORG-035",
+      "alias": "Takeybein"
+    }
   ],
   "founder_identity": [
-    { "org_name": "Pleqsus", "trans_founders": 2, "lgbtqia_founders": 2 },
-    { "org_name": "Misfyt", "trans_founders": 2, "lgbtqia_founders": 2 },
-    { "org_name": "Akam Foundation", "trans_founders": 1, "lgbtqia_founders": 1 },
-    { "org_name": "Adalat AI", "lgbtqia_founders": 1 }
+    {
+      "org_name": "Pleqsus",
+      "trans_founders": 2,
+      "lgbtqia_founders": 2
+    },
+    {
+      "org_name": "Misfyt",
+      "trans_founders": 2,
+      "lgbtqia_founders": 2
+    },
+    {
+      "org_name": "Akam Foundation",
+      "trans_founders": 1,
+      "lgbtqia_founders": 1
+    },
+    {
+      "org_name": "Adalat AI",
+      "lgbtqia_founders": 1
+    }
   ],
   "public_funds_not_in_book_total": [
-    { "name": "EduAccess", "reason": "Not in the Catalysts for Change total of ₹5,614.25 Cr (book prints ₹5,600 Cr); see the book working sheet footnote." },
-    { "name": "Rocket Learning", "reason": "Projected lifetime figure ($4 billion), excluded by the book." }
+    {
+      "name": "EduAccess",
+      "reason": "Not in the Catalysts for Change total of ₹5,614.25 Cr (book prints ₹5,600 Cr); see the book working sheet footnote."
+    },
+    {
+      "name": "Rocket Learning",
+      "reason": "Projected lifetime figure ($4 billion), excluded by the book."
+    }
   ]
 }

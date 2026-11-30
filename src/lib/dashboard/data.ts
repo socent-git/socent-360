@@ -70,6 +70,9 @@ export async function loadData(db: Q): Promise<Data | null> {
   for (const g of G) if (g.orgId) byId.get(g.orgId)?.grants.push(g);
   for (const m of mems) { const o = byId.get(m.org_id); if (!o) continue; o.memberships.push({ programme: m.programme_id, cohortId: m.cohort_id, cohortCode: m.code, track: m.track }); if (!o.programmes.includes(m.programme_id)) o.programmes.push(m.programme_id); if (m.cohort_id && !o.cohorts.includes(m.cohort_id)) o.cohorts.push(m.cohort_id); }
   const al = new Map<string, string[]>(); for (const a of aliases) (al.get(a.org_id) || al.set(a.org_id, []).get(a.org_id)!).push(a.alias);
+  /* a name once outside the register that is now linked to an organisation (by alias) is no longer counted separately */
+  const known = new Set([...byId.values()].flatMap(o => [o.name, o.legal || ""]).concat(aliases.map((a: any) => a.alias)).map(s => String(s).trim().toLowerCase()).filter(Boolean));
+  for (const k of [...subjects.keys()]) if (known.has(k.trim().toLowerCase())) subjects.delete(k);
   for (const s of subjects.values()) s.states = (s.r.get("impact_geo") || []).filter(g => g.label === "State named" && g.text).map(g => g.text!);
   for (const o of byId.values()) {
     for (const g of o.r.get("impact_geo") || []) { if (g.label === "State named" && g.text) { if (!o.states.includes(g.text)) o.states.push(g.text); o.geoRecorded = true; } else if (g.label === "Pan India") { o.panIndia = true; o.geoRecorded = true; } }

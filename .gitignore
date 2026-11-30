@@ -1,9 +1,12 @@
 node_modules/
-dist/
+.next/
+out/
 .env
 .env.local
 .env.*.local
+.vercel
 *.log
 .DS_Store
-.vercel
-backups/
+shots/
+next-env.d.ts
+*.tsbuildinfo

@@ -1,134 +1,66 @@
-# SocEnt 360
+# SocEnt 360 · Portfolio Intelligence & Impact Dashboard
 
-the^delta's 360° view of every organisation it supports: Overview, Impact, Organisations (full profiles with history), Settings and Import data.
+the^delta's portfolio dashboard: **Overview**, **Impact** and **Organisations** (built one page at a time; Overview is complete).
+Every figure is calculated from the imported **SocEnt360 Reconciliation Control Workbook**; nothing is typed in.
 
-| Where | What lives there |
+| Where | What |
 |---|---|
-| **GitHub** | This whole repository: the app code, the database set-up SQL, this README. Never commit `.env.local` or the service-role key. |
-| **Supabase** | The database (all organisation data), sign-in (email links, optional Google), live updates between users, and the role rules that decide who can see and change what. |
-| **Vercel** | Builds this repository and hosts the website. Holds two public settings: the Supabase URL and anon key. |
+| **GitHub** | This folder (private repository). The workbook and any organisation data are **not** kept in the repository. |
+| **Supabase** | The database (run `supabase/migrations/0001_schema.sql`, then `0002_register.sql`) and Google sign-in. |
+| **Vercel** | Builds from GitHub and hosts the site (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DATABASE_URL`). |
 
-```
-socent360/
-├─ index.html                 page shell, fonts
-├─ src/
-│  ├─ main.js                 entry point
-│  ├─ styles.css              the^delta brand styles
-│  ├─ platform/
-│  │  ├─ bootstrap.js         sign-in, "waiting for access", start-up
-│  │  └─ supabase.js          records, live updates, people and roles, downloads
-│  └─ app/                    the app itself (joined in order by vite.config.js)
-│     ├─ core.js              helpers, reference lists, calculations, data checks
-│     ├─ data.js              loading, saving with history, publishing Overview figures, export
-│     ├─ ui.js                dialogs, tables, charts, India map
-│     ├─ pages1.js            header, Overview, Impact
-│     ├─ pages2.js            Organisations list
-│     ├─ pages2b.js           Organisation profile (sections 1–11)
-│     ├─ pages3.js            Settings
-│     └─ pages4.js            Import data
-├─ supabase/migrations/0001_socent360.sql   tables, roles, security rules, live updates, reporting views
-├─ scripts/restore-backup.mjs               load a backup JSON into Supabase
-├─ vercel.json  vite.config.js  package.json  .env.example
-```
+## Updating the data
 
----
+1. Update the reconciliation workbook as usual.
+2. In SocEnt 360: **Settings › Import register** (Admin) › choose the file › **Check the workbook**.
+3. SocEnt 360 checks it against the workbook's own **SELECTED PORTFOLIO KPI REGISTER** (153 organisations, 153 canonical IDs, seven thematic areas, funding totals, July 2026 coverage, employees, participants, operating geography). If every check passes, **Import it**. The whole register is replaced in one transaction; organisation links stay the same.
 
-## 1. Supabase (database and sign-in) · about 15 minutes
+Command line alternative: `DATABASE_URL=... npm run register:import -- path/to/workbook.xlsx`
 
-1. Create a project at [supabase.com](https://supabase.com). Choose the **Mumbai (ap-south-1)** region so data stays in India and pages load fast.
-2. Open **SQL Editor › New query**, paste all of `supabase/migrations/0001_socent360.sql`, and run it. It is safe to run again later.
-3. **Authentication › Sign In / Providers**: keep **Email** on. Turn **Confirm email** on.
-4. **Authentication › URL Configuration** (fill in after step 3 when you know the Vercel address):
-   - **Site URL**: `https://socent360.vercel.app` (your production address)
-   - **Redirect URLs**: add `https://socent360.vercel.app/**`, `https://*-YOUR-VERCEL-TEAM.vercel.app/**` (preview deployments) and `http://localhost:5173/**`
-5. **Authentication › Emails › SMTP Settings**: connect your own email sender (Google Workspace, SendGrid, Resend, etc.). Supabase's built-in sender is limited to a few emails an hour and is meant for testing only; sign-in links will stop arriving without this.
-6. Optional, Google sign-in: **Authentication › Providers › Google**, add the client ID and secret from Google Cloud, then set `VITE_ENABLE_GOOGLE_LOGIN=true` in Vercel.
-7. **Project Settings › API**: copy the **Project URL** and the **anon public** key for the next steps.
+## How the workbook is used
 
-**Who gets in.** The first person to sign in becomes Admin. Everyone after that waits for access until an Admin chooses their role in **Settings › Users and roles**. To let a whole email domain in as view-only automatically, add it under **Automatic access** on the same page.
+| Dashboard element | Source sheet | Rule (from DASHBOARD DATA RULES) |
+|---|---|---|
+| Organisations | ORGANISATION DIRECTORY | 153 canonical IDs (ORG-001…153); aliases, programme rows and transactions never create organisations |
+| Thematic area | Directory · Sector / thematic area + provenance | Seven Catalysts for Change names; 86 profile-backed, 67 outside the book flagged for review |
+| Programmes | Directory memberships, Key Metrics cohorts, PROGRAMME PARTICIPATION, programme grants | Incubator, Accelerator, Pragati AI for Impact (five variants), Launchpad, Meri Mitti. Meta exit / AIC / Other grants are funding streams |
+| Cohorts | COHORT TIMELINE + Key Metrics codes + PROGRAMME PARTICIPATION | Exact timeline aliases; N/7, N/T1–N/T3 kept distinct; grant-tracker cohort labels are **not** used for membership |
+| Funding | FUNDING TXN AUDIT | 265 portfolio-confirmed transactions; disbursed and approved kept separate; 9 blank approved stay blank; 18 artefacts excluded |
+| Impact | JULY 2026 RAW IMPACT | 45 submissions; participants (life to date, not unique people), full-time and part-time employees summed separately; free-text measures never summed |
+| Operating geography | Directory · States currently operating | Explicit state names only; never headquarters; Pan India and other countries shown separately; 52/153 coverage shown |
 
-## 2. Run it on your computer (optional)
+Historical headlines (₹86.5 Cr benchmark, April 2025 Key Metrics, Catalysts for Change book figures) appear only as labelled reference, never added to the figures.
 
-Needs Node.js 20.19 or later.
+## Filters
+
+Thematic area, programme, cohort, operating state and organisation combine. A programme or cohort filter narrows organisations to members **and** funding to that programme's transactions (cohort: transactions recorded against that cohort). The single portfolio transaction whose organisation identity is pending (₹10 lakh) counts only when no filter is applied.
+
+## Roles
+
+Admin and Program Team see organisation-level detail in drill-down lists; Other Nudge users and the^delta users see portfolio totals and organisation names only (enforced on the server). Only Admins can import.
+
+## Running locally
 
 ```bash
 npm install
-cp .env.example .env.local      # then paste the Project URL and anon key
-npm run dev                     # opens http://localhost:5173
+DEMO_MODE=true REGISTER_XLSX=~/path/to/workbook.xlsx npm run dev      # in-process Postgres, no Supabase needed
+REGISTER_XLSX=~/path/to/workbook.xlsx npm test                        # checks against the real workbook
 ```
 
-## 3. GitHub
+Map: states are drawn as an equal-sized tile map so that no boundaries are depicted.
 
-```bash
-git init
-git add .
-git commit -m "SocEnt 360 phase 1"
-git branch -M main
-git remote add origin https://github.com/YOUR-ORG/socent360.git
-git push -u origin main
-```
+## SocEnt 360 dashboard (Overview, Impact, Organisations)
 
-Make the repository **private**.
+**History is never overwritten.** Every value is a dated, sourced reading.
+- Re-importing the same workbook changes nothing.
+- New periods (e.g. a December 2026 update) are added beside earlier readings; growth charts use them all.
+- A different value for the same organisation, measure, period and source is kept as a **conflict**; the dashboard keeps the current value until an Admin decides in **Settings › Data conflicts**. The other value stays in the history.
+- Identity details (description, website, contacts) show the newest value; earlier ones are kept.
+- Every import is logged in **Settings › Import register** and can be undone (only what that import added is removed).
 
-## 4. Vercel (hosting)
+**Import:** Settings › Import register (check, then import), or `DATABASE_URL=... npm run register:import -- SocEnt360_Master_Register_with_Catalysts_Data.xlsx`.
+Team-confirmed facts not in the workbook (aliases such as RWF and SSS, founder identity counts, public-funds exclusions) are in `data/confirmed-corrections.json` and import as readings with that file as their source.
 
-1. [vercel.com](https://vercel.com) › **Add New › Project** › import the GitHub repository. Vercel detects Vite; leave the build settings as they are (`vercel.json` sets them).
-2. **Environment Variables** (all environments):
-   - `VITE_SUPABASE_URL` = the Project URL
-   - `VITE_SUPABASE_ANON_KEY` = the anon public key
-   - `VITE_ENABLE_GOOGLE_LOGIN` = `false` (or `true` after step 1.6)
-3. **Deploy**. Then put the production address into Supabase (step 1.4).
-4. Optional: **Settings › Domains** to use `socent360.thedelta.org`. Add that address to Supabase's Site URL and Redirect URLs too.
+**Roles:** Admin and Program Team see everything. Other Nudge users and the^delta users see portfolio totals and organisation names only.
 
-Every push to `main` redeploys automatically; other branches get preview addresses.
-
-## 5. First use
-
-1. Open the site, sign in with your email. You are the Admin.
-2. **Settings › Programmes and cohorts** › **Add the six programmes**, then add the cohorts. Under each cohort's **Other labels**, enter every way the source sheets name it (`N/7`, `Cohort 7`, `Inc-7`).
-3. **Settings › Import data**: load the Contact List, then Key Metrics 2025, then Catalysts for Change, then Sattva and Deloitte findings. Review conflicts before each import.
-4. **Settings › Data checks** to see possible duplicates and figures to look at.
-5. Ask colleagues to sign in, then give each a role in **Settings › Users and roles**.
-
-## Moving data from the claude.ai version
-
-In the claude.ai version: **Settings › Organisation records › Export full backup (JSON)**. Then, on your computer:
-
-```bash
-SUPABASE_URL=https://YOUR-PROJECT.supabase.co \
-SUPABASE_SERVICE_ROLE_KEY=YOUR-SERVICE-ROLE-KEY \
-npm run restore -- path/to/socent360-backup.json
-```
-
-The service-role key (Project Settings › API) bypasses all security rules. Use it only on your own computer; never put it in Vercel, GitHub or the browser.
-
-## How access is protected
-
-The rules live in the database (row-level security in the SQL file), so they hold even if someone calls the database directly:
-
-| Role | Reads | Changes |
-|---|---|---|
-| Admin | everything | everything |
-| Program Team | everything | identity, people, notes, follow-ups, support, document links, participation status (`edit/*`) and the published Overview figures (`pub/*`) |
-| Viewer | only the published Overview and Impact figures (`pub/*`): names and totals, no contacts or finances | nothing |
-| Waiting | nothing | nothing |
-
-Organisation records are stored as JSON in one table, `public.docs`, keyed by a path (`orgs/<id>`, `edit/<id>`, `cohorts/<id>`, `config/...`, `pub/...`). For SQL analysis use the views `v_organisations`, `v_grants` and `v_impact`.
-
-## Backups
-
-- Supabase Pro takes daily backups (Database › Backups). On the free plan, export a backup from **Settings › Organisation records** regularly and keep it somewhere safe (not in this repository).
-- Every change inside SocEnt 360 also keeps the old value in the organisation's update history.
-
-## Troubleshooting
-
-| What you see | What to do |
-|---|---|
-| "Set-up needed" | The two `VITE_SUPABASE_*` variables are missing in Vercel or `.env.local`. Add them and redeploy. |
-| The sign-in email never arrives | Connect your own SMTP sender (step 1.5); check spam. |
-| The sign-in link opens a page that says it didn't work | The site's address isn't in Supabase's Redirect URLs (step 1.4), or the link was used twice. |
-| "Waiting for access" | An Admin needs to choose a role for you in Settings › Users and roles. |
-| A change says "You don't have permission" | Your role can't change that section; an Admin can. |
-| Overview numbers look out of date for viewers | An Admin or Program Team member opening the app re-publishes them within a few seconds. |
-
-Dependencies are pinned: Vite 8.3.6, supabase-js 2.119.0 and SheetJS 0.20.3 (installed from SheetJS's official CDN, as SheetJS recommends; the npm copy is outdated).
+**Tests:** `REGISTER_XLSX=path/to/workbook.xlsx npx vitest run` (numbers vs approved designs, history rules, roles).

@@ -4,13 +4,14 @@ import { Info, IndiaMap, Legend, SectorTabs, FilterBar, Drill, DrillReq, useFilt
 
 export function OverviewView({ staff, initial }: { staff: boolean; initial?: { filters: any; data: any } | null }) {
   const [f, set] = useFilters(initial?.filters);
-  const { d, err, loading, retry } = useData<any>("/api/dashboard/overview", { filters: f }, initial ? { key: JSON.stringify({ filters: initial.filters }), data: initial.data } : null);
+  const { d, err, loading, stale, retry } = useData<any>("/api/dashboard/overview", { filters: f }, initial ? { key: JSON.stringify({ filters: initial.filters }), data: initial.data } : null);
   const [drill, setDrill] = useState<DrillReq>(null);
   const [pop, setPop] = useState<string | null>(null);
   const [award, setAward] = useState<string | null>(null);
   const open = (kind: string, key = "") => setDrill({ kind, key });
   if (err) return <LoadError err={err} retry={retry} />;
-  if (!d && loading) return <Skeleton />;
+  /* never show another selection's figures as if they were current */
+  if ((!d || stale) && loading) return <Skeleton />;
   if (!d || d.empty) return <div className="dash"><div className="errbox">No register has been imported yet. An Admin can import it from Settings › Import register.</div></div>;
   const c = d.capital, st = d.status, fo = d.founders;
   const work = Object.fromEntries(d.maps.work.map((s: any) => [s.code, s.n]));
@@ -20,7 +21,7 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
   const tree = [...d.sectors].filter((s: any) => s.n).sort((a: any, b: any) => b.n - a.n);
   const inc = d.cohorts.incubator.filter((x: any) => x.multiplier != null);
   const mxM = Math.max(1, ...inc.map((x: any) => x.multiplier));
-  return <div className="dash" style={{ opacity: loading ? 0.75 : 1 }}>
+  return <div className="dash">
     <PageHead title="our portfolio at a glance" sub={`${plural(d.supported.n, "social enterprise")} · 7 sectors · ${plural(progs, "programme")}`} at={d.header.importedAt} f={f} options={d.options}>
       <SectorTabs options={d.options} value={f.sector} onChange={v => set("sector", v)} />
       <FilterBar options={d.options} f={f} set={set} />

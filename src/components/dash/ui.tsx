@@ -125,28 +125,73 @@ export function useFilters(initial?: Filters): [Filters, (k: keyof Filters, v?: 
   }, []);
   return [f, set];
 }
-/* The server sends the first page's numbers with the page itself; later filter changes fetch only what changed. */
-/* results already seen in this session are shown at once (and refreshed quietly after two minutes) */
+/* ---------- loading the numbers fast ----------
+   1. One bundle holds every sector's figures for all three tabs. It is fetched once, kept in this browser with the data
+      version, and reused: switching sectors or tabs needs no server request. A tiny version check refreshes it after an import.
+   2. Other combinations (programme, cohort, state, organisation) are fetched once each and remembered for the session.
+   3. A request that times out or fails on the server is retried once, quietly, before any message is shown. */
+const STORE = "socent360-bundle-v1";
+type Bundle = { version: string; overview: Record<string, any>; impact: Record<string, any>; organisations: any };
+let bundle: Bundle | null = null; let bundleStarted = false; const listeners = new Set<() => void>();
+function setBundle(b: Bundle) { bundle = b; listeners.forEach(l => l()); }
+async function getJSON(url: string, init?: RequestInit, timeoutMs = 40000): Promise<any> {
+  for (let tryNo = 0; tryNo < 2; tryNo++) {
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const r = await fetch(url, { ...init, signal: ctl.signal }); const txt = await r.text(); let j: any = null; try { j = JSON.parse(txt); } catch { /* not JSON */ }
+      if (r.ok && j) return j;
+      if (r.status < 500 && j?.error) throw Object.assign(new Error(j.error), { final: true });
+      if (tryNo === 1) throw new Error(r.status === 504 ? "The server took too long to answer (timeout)." : `The server answered with an error (${r.status}).`);
+    } catch (e: any) {
+      if (e.final || tryNo === 1) throw e.name === "AbortError" ? new Error("The numbers took longer than 40 seconds to load.") : e;
+    } finally { clearTimeout(timer); }
+  }
+  throw new Error("Couldn't load the numbers.");
+}
+export function startBundle() {
+  if (bundleStarted || typeof window === "undefined") return; bundleStarted = true;
+  try { const raw = localStorage.getItem(STORE); if (raw) setBundle(JSON.parse(raw)); } catch { /* storage unavailable */ }
+  const refresh = async () => {
+    try {
+      const v = await getJSON("/api/dashboard/version", undefined, 20000);
+      if (!v?.version || v.version === bundle?.version) return;
+      const b = await getJSON("/api/dashboard/bundle", undefined, 60000);
+      if (b?.version) { setBundle(b); try { localStorage.setItem(STORE, JSON.stringify(b)); } catch { /* too large or private mode: keep in memory */ } }
+    } catch { /* the pages still fetch what they need themselves */ }
+  };
+  const idle = (window as any).requestIdleCallback || ((fn: () => void) => setTimeout(fn, 400));
+  idle(() => refresh());
+}
+export function clearBundle() { try { localStorage.removeItem(STORE); } catch { /* ignore */ } bundle = null; }
+function fromBundle(url: string, key: string): any | null {
+  if (!bundle) return null;
+  let f: any; try { f = JSON.parse(key).filters || {}; } catch { return null; }
+  const ks = Object.keys(f).filter(k => f[k]); if (ks.some(k => k !== "sector")) return null;
+  const sec = f.sector || "";
+  if (url.endsWith("/overview")) return bundle.overview?.[sec] ?? null;
+  if (url.endsWith("/impact")) return bundle.impact?.[sec] ?? null;
+  if (url.endsWith("/organisations") && bundle.organisations) return sec ? { ...bundle.organisations, rows: bundle.organisations.rows.filter((r: any) => r.sector === sec) } : bundle.organisations;
+  return null;
+}
 const seen = new Map<string, { at: number; data: unknown }>();
 export function useData<T>(url: string, body: unknown, initial?: { key: string; data: T } | null) {
   const key = JSON.stringify(body);
   if (initial && initial.key === key && !seen.has(url + key)) seen.set(url + key, { at: Date.now(), data: initial.data });
-  const hit = seen.get(url + key);
-  const [d, setD] = useState<T | null>(initial && initial.key === key ? initial.data : (hit ? hit.data as T : null)); const [err, setErr] = useState<string | null>(null); const [loading, setLoading] = useState(!(initial && initial.key === key));
-  const [attempt, setAttempt] = useState(0); const first = useRef(true);
-  useEffect(() => { if (first.current) { first.current = false; if (initial && initial.key === key && attempt === 0) return; }
-    const c = seen.get(url + key); if (c && attempt === 0) { setD(c.data as T); setLoading(false); setErr(null); if (Date.now() - c.at < 120000) return; }
+  const pick = () => (initial && initial.key === key ? initial.data : (seen.get(url + key)?.data as T) ?? (fromBundle(url, key) as T) ?? null);
+  const [d, setD] = useState<T | null>(pick); const [dKey, setDKey] = useState<string>(pick() ? key : "");
+  const [err, setErr] = useState<string | null>(null); const [loading, setLoading] = useState(!pick()); const [attempt, setAttempt] = useState(0);
+  useEffect(() => { startBundle(); const l = () => { const b = fromBundle(url, key); if (b) { setD(b); setDKey(key); setLoading(false); setErr(null); } }; listeners.add(l); return () => { listeners.delete(l); }; }, [url, key]);
+  useEffect(() => {
+    const ready = (initial && initial.key === key && attempt === 0) ? initial.data : (attempt === 0 ? ((seen.get(url + key)?.data as T) ?? fromBundle(url, key)) : null);
+    if (ready) { setD(ready as T); setDKey(key); setLoading(false); setErr(null); return; }
     let live = true; setLoading(true); setErr(null);
-    /* never spin forever: give up after 40 seconds and say why */
-    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 40000);
-    fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: key, signal: ctl.signal })
-      .then(async r => { const txt = await r.text(); let j: any = null; try { j = JSON.parse(txt); } catch { /* not JSON */ }
-        if (!r.ok) throw new Error(j?.error || (r.status === 504 ? "The server took too long to answer (timeout)." : `The server answered with an error (${r.status}).`));
-        if (!j) throw new Error("The server's answer couldn't be read."); seen.set(url + key, { at: Date.now(), data: j }); if (live) setD(j); })
-      .catch(e => live && setErr(e.name === "AbortError" ? "The numbers took longer than 40 seconds to load." : e.message))
-      .finally(() => { clearTimeout(timer); if (live) setLoading(false); });
-    return () => { live = false; clearTimeout(timer); ctl.abort(); }; }, [url, key, attempt]);
-  return { d, err, loading, retry: () => setAttempt(a => a + 1) };
+    getJSON(url, { method: "POST", headers: { "content-type": "application/json" }, body: key })
+      .then(j => { seen.set(url + key, { at: Date.now(), data: j }); if (live) { setD(j); setDKey(key); } })
+      .catch(e => live && setErr(e.message)).finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [url, key, attempt]);
+  /* stale: the figures on screen belong to a different selection (e.g. the previous sector) */
+  return { d, err, loading, stale: !!d && dKey !== key, retry: () => setAttempt(a => a + 1) };
 }
 
 /* ---------- the organisations behind a number ---------- */

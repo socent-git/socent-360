@@ -13,8 +13,15 @@ export async function middleware(req: NextRequest) {
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: { getAll: () => req.cookies.getAll(), setAll: list => { for (const c of list) req.cookies.set(c.name, c.value); res = NextResponse.next({ request: req }); for (const c of list) res.cookies.set(c.name, c.value, c.options); } }
   });
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return deny(req);
+  /* data requests check sign-in themselves; here only make sure a sign-in cookie exists (no network call) */
+  const hasSession = req.cookies.getAll().some(c => /^sb-.*-auth-token/.test(c.name));
+  if (!hasSession) return deny(req);
+  if (req.nextUrl.pathname.startsWith("/api/")) return res;
+  /* page loads refresh the session, but never wait more than 5 seconds for it */
+  try {
+    const r: any = await Promise.race([(sb.auth as any).getClaims(), new Promise(ok => setTimeout(() => ok({ timedOut: true }), 5000))]);
+    if (!r?.timedOut && !r?.data?.claims?.sub) return deny(req);
+  } catch { /* the page itself checks sign-in */ }
   return res;
 }
 function deny(req: NextRequest) {

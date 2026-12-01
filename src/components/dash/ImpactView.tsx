@@ -9,14 +9,15 @@ const x1 = (v: number | null | undefined) => (v == null ? "—" : `${v >= 10 ? M
 
 export function ImpactView({ staff, initial }: { staff: boolean; initial?: { filters: any; data: any } | null }) {
   const [f, set] = useFilters(initial?.filters);
-  const { d, err, loading, retry } = useData<any>("/api/dashboard/impact", { filters: f }, initial ? { key: JSON.stringify({ filters: initial.filters }), data: initial.data } : null);
+  const { d, err, loading, stale, retry } = useData<any>("/api/dashboard/impact", { filters: f }, initial ? { key: JSON.stringify({ filters: initial.filters }), data: initial.data } : null);
   const [drill, setDrill] = useState<DrillReq>(null);
   if (err) return <LoadError err={err} retry={retry} />;
-  if (!d && loading) return <Skeleton />;
+  /* never show another selection's figures as if they were current */
+  if ((!d || stale) && loading) return <Skeleton />;
   if (!d || d.empty) return <div className="dash"><div className="errbox">No register has been imported yet.</div></div>;
   const open = (kind: string, key = "") => setDrill({ kind, key });
   const S = d.view === "sector" ? d.sector : null;
-  return <div className="dash" style={{ opacity: loading ? 0.75 : 1 }}>
+  return <div className="dash">
     <PageHead title={S ? `impact · ${S.name}` : "the change our alumni create"} titleNode={S ? <>impact · <span className="nc">{S.name}</span></> : undefined}
       sub={S ? `${plural(S.orgs, "organisation")} · ${S.reporting} reported impact in June–August 2026` : `self-reported by ${d.participants.reporting} organisations · life to date unless stated`} at={d.header.importedAt} f={f} options={d.options}>
       <SectorTabs options={d.options} value={f.sector} onChange={v => set("sector", v)} />

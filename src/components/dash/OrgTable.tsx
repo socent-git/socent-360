@@ -10,11 +10,11 @@ const PER = 20;
 export function OrgTable({ staff, initial }: { staff: boolean; initial?: { filters: any; data: any } | null }) {
   const router = useRouter();
   const [f, set] = useFilters(initial?.filters);
-  const { d, err, loading, retry } = useData<any>("/api/dashboard/organisations", { filters: f }, initial ? { key: JSON.stringify({ filters: initial.filters }), data: initial.data } : null);
+  const { d, err, loading, stale, retry } = useData<any>("/api/dashboard/organisations", { filters: f }, initial ? { key: JSON.stringify({ filters: initial.filters }), data: initial.data } : null);
   const [q, setQ] = useState(""); const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: "name", dir: 1 }); const [page, setPage] = useState(0);
   const [founded, setFounded] = useState(""); const [hq, setHq] = useState(""); const [status, setStatus] = useState("");
   const rows = useMemo(() => {
-    if (!d?.rows) return [];
+    if (!d?.rows || stale) return [];
     const s = q.trim().toLowerCase();
     let r = d.rows.filter((o: any) => (!s || [o.name, o.legal, o.about, o.hq, ...(o.states || []), ...(o.aliases || [])].some(x => (x || "").toLowerCase().includes(s)))
       && (!founded || (founded === "none" ? !Number(o.year) : !!Number(o.year) && (founded === "before2015" ? Number(o.year) < 2015 : founded === "2015-2019" ? Number(o.year) >= 2015 && Number(o.year) <= 2019 : Number(o.year) >= 2020)))
@@ -33,7 +33,7 @@ export function OrgTable({ staff, initial }: { staff: boolean; initial?: { filte
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" })); a.download = "socent360-organisations.csv"; a.click();
   };
   if (err) return <LoadError err={err} retry={retry} />;
-  if (!d && loading) return <Skeleton />;
+  if ((!d || stale) && loading) return <Skeleton />;
   const shownLabel = rows.length ? `showing ${pg * PER + 1}–${Math.min(rows.length, pg * PER + PER)}` : "";
   const H = (k: SortKey, label: string, cls = "") => <th className={cls} onClick={() => { setSort(s => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : (k === "raised" ? -1 : 1) })); setPage(0); }} aria-sort={sort.k === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>{label}{sort.k === k ? <span className="ar">{sort.dir === 1 ? "▲" : "▼"}</span> : null}</th>;
   return <div className="dash">
@@ -59,7 +59,7 @@ export function OrgTable({ staff, initial }: { staff: boolean; initial?: { filte
             <td data-l="headquarters">{o.hq || <span className="nr">not reported</span>}</td>
             <td data-l="geography of impact"><span>{o.pan ? <span className="tag pan">Pan India</span> : null}{st.slice(0, 3).map(s => <span key={s} className="tag">{s}</span>)}{st.length > 3 ? <span className="tag more">+{st.length - 3}</span> : null}{o.intl.map((c: string) => <span key={c} className="tag">{c}</span>)}{!o.pan && !st.length && !o.intl.length ? <span className="nr">not reported</span> : null}</span></td>
             {staff ? <td data-l="latest funds raised" className="n">{o.raised != null ? <span><b>₹{o.raised.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr</b><span className="muted" style={{ display: "block" }}>FY 2025-26</span></span> : <span className="nr">not reported</span>}</td> : null}
-          </tr>; })}{!shown.length && d ? <tr><td colSpan={7} style={{ padding: 30, textAlign: "center", color: "#8b9192" }}>No organisations match. <button className="linkish" onClick={() => { setQ(""); setFounded(""); setHq(""); setStatus(""); }}>clear search and filters</button></td></tr> : null}</tbody></table>
+          </tr>; })}{stale ? <tr><td colSpan={7} style={{ padding: 30, textAlign: "center", color: "#8b9192" }}>loading the organisations for this selection…</td></tr> : null}{!shown.length && d && !stale ? <tr><td colSpan={7} style={{ padding: 30, textAlign: "center", color: "#8b9192" }}>No organisations match. <button className="linkish" onClick={() => { setQ(""); setFounded(""); setHq(""); setStatus(""); }}>clear search and filters</button></td></tr> : null}</tbody></table>
     </div>
     <PrintFoot />
   </div>;

@@ -34,7 +34,7 @@ export function Info({ tip, light }: { tip?: Tip | null; light?: boolean }) {
   useEffect(() => { if (!open) return; const f = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); }; document.addEventListener("mousedown", f); return () => document.removeEventListener("mousedown", f); }, [open]);
   if (!tip) return null;
   return <span ref={ref}>
-    <button type="button" className={`ib${open ? " on" : ""}`} style={light ? { borderColor: "rgba(255,255,255,.5)", color: "#fff", background: "transparent" } : undefined} aria-label="What this number means" aria-expanded={open} onClick={e => { e.stopPropagation(); setOpen(!open); }}>i</button>
+    <button type="button" data-tip={JSON.stringify(tip)} className={`ib${open ? " on" : ""}`} aria-label="What this number means" aria-expanded={open} onClick={e => { e.stopPropagation(); setOpen(!open); }}>i</button>
     {open ? <dl className="tip" role="dialog"><dt>Definition</dt><dd>{tip.definition}</dd><dt>Source</dt><dd>{tip.source}</dd><dt>Reporting period</dt><dd>{tip.period}</dd><dt>Coverage</dt><dd>{tip.coverage}</dd></dl> : null}
   </span>;
 }
@@ -98,18 +98,20 @@ export type Filters = { sector?: string; programme?: string; cohort?: string; st
 export type Options = { sector: { value: string; label: string }[]; programme: { value: string; label: string }[]; cohort: { value: string; label: string; programme: string }[]; state: { value: string; label: string }[]; org: { value: string; label: string }[] };
 export function SectorTabs({ options, value, onChange }: { options?: Options; value?: string; onChange: (v?: string) => void }) {
   const sectors = SECTOR_ORDER.map(id => options?.sector.find(s => s.value === id)).filter(Boolean) as { value: string; label: string }[];
-  return <div className="sect" role="tablist" aria-label="Sector"><span className="lab">sector</span>
-    <button type="button" className={`all${!value ? " on" : ""}`} onClick={() => onChange(undefined)}>All sectors</button>
-    {sectors.map(s => <button type="button" key={s.value} className={value === s.value ? "on" : ""} onClick={() => onChange(s.value)} aria-pressed={value === s.value}><i style={{ background: SECTOR_COL[s.value] }} />{s.label}</button>)}</div>;
+  return <>
+    <div className="ctl no-m" role="tablist" aria-label="Sector"><button type="button" className={!value ? "on" : ""} onClick={() => onChange(undefined)}>All sectors</button>
+      {sectors.map(s => <button type="button" key={s.value} className={value === s.value ? "on" : ""} onClick={() => onChange(s.value)} aria-pressed={value === s.value}>{s.label}</button>)}</div>
+    <div className="ctl only-m"><select className={`full${value ? " set" : ""}`} aria-label="Sector" value={value || ""} onChange={e => onChange(e.target.value || undefined)}><option value="">sector: All sectors</option>{sectors.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></div>
+  </>;
 }
-export function FilterBar({ options, f, set, extra, hide = [] }: { options?: Options; f: Filters; set: (k: keyof Filters, v?: string) => void; extra?: React.ReactNode; hide?: (keyof Filters)[] }) {
+export function FilterBar({ options, f, set, extra, hide = [], lead }: { options?: Options; f: Filters; set: (k: keyof Filters, v?: string) => void; extra?: React.ReactNode; hide?: (keyof Filters)[]; lead?: React.ReactNode }) {
   const sel = (k: keyof Filters, all: string, opts: { value: string; label: string }[]) => hide.includes(k) ? null :
     <select key={k} aria-label={all} className={f[k] ? "set" : ""} value={f[k] || ""} onChange={e => set(k, e.target.value || undefined)}><option value="">{all}</option>{opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
   const cohorts = (options?.cohort || []).filter(c => !f.programme || c.programme === f.programme);
   const any = Object.values(f).some(Boolean);
-  return <div className="fil">
+  return <div className="ctl">{lead}
     {sel("programme", "All programmes", options?.programme || [])}{sel("cohort", "All cohorts", cohorts)}{sel("state", "All states", options?.state || [])}{sel("org", "All organisations", options?.org || [])}
-    {extra}{any ? <button type="button" className="reset" onClick={() => (["sector", "programme", "cohort", "state", "org"] as const).forEach(k => set(k, undefined))}>Reset all</button> : null}
+    {extra}{any ? <button type="button" className="reset" onClick={() => (["sector", "programme", "cohort", "state", "org"] as const).forEach(k => set(k, undefined))}>reset all</button> : null}
   </div>;
 }
 /* filters live in the address, so a view can be bookmarked or shared */
@@ -124,18 +126,23 @@ export function useFilters(initial?: Filters): [Filters, (k: keyof Filters, v?: 
   return [f, set];
 }
 /* The server sends the first page's numbers with the page itself; later filter changes fetch only what changed. */
+/* results already seen in this session are shown at once (and refreshed quietly after two minutes) */
+const seen = new Map<string, { at: number; data: unknown }>();
 export function useData<T>(url: string, body: unknown, initial?: { key: string; data: T } | null) {
   const key = JSON.stringify(body);
-  const [d, setD] = useState<T | null>(initial && initial.key === key ? initial.data : null); const [err, setErr] = useState<string | null>(null); const [loading, setLoading] = useState(!(initial && initial.key === key));
+  if (initial && initial.key === key && !seen.has(url + key)) seen.set(url + key, { at: Date.now(), data: initial.data });
+  const hit = seen.get(url + key);
+  const [d, setD] = useState<T | null>(initial && initial.key === key ? initial.data : (hit ? hit.data as T : null)); const [err, setErr] = useState<string | null>(null); const [loading, setLoading] = useState(!(initial && initial.key === key));
   const [attempt, setAttempt] = useState(0); const first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; if (initial && initial.key === key && attempt === 0) return; }
+    const c = seen.get(url + key); if (c && attempt === 0) { setD(c.data as T); setLoading(false); setErr(null); if (Date.now() - c.at < 120000) return; }
     let live = true; setLoading(true); setErr(null);
     /* never spin forever: give up after 40 seconds and say why */
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 40000);
     fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: key, signal: ctl.signal })
       .then(async r => { const txt = await r.text(); let j: any = null; try { j = JSON.parse(txt); } catch { /* not JSON */ }
         if (!r.ok) throw new Error(j?.error || (r.status === 504 ? "The server took too long to answer (timeout)." : `The server answered with an error (${r.status}).`));
-        if (!j) throw new Error("The server's answer couldn't be read."); if (live) setD(j); })
+        if (!j) throw new Error("The server's answer couldn't be read."); seen.set(url + key, { at: Date.now(), data: j }); if (live) setD(j); })
       .catch(e => live && setErr(e.name === "AbortError" ? "The numbers took longer than 40 seconds to load." : e.message))
       .finally(() => { clearTimeout(timer); if (live) setLoading(false); });
     return () => { live = false; clearTimeout(timer); ctl.abort(); }; }, [url, key, attempt]);
@@ -156,15 +163,15 @@ export function Drill({ req, f, onClose }: { req: DrillReq; f: Filters; onClose:
 }
 
 export function Skeleton() {
-  return <div className="dash" aria-busy="true" aria-label="Loading the latest numbers"><div className="skel-band" /><div className="skel">{Array.from({ length: 10 }, (_, i) => <div key={i} />)}<div className="wide" /></div></div>;
+  return <div className="dash" aria-busy="true" aria-label="Loading the latest numbers"><div className="skel-band" /><div className="skel">{Array.from({ length: 11 }, (_, i) => <div key={i} />)}</div></div>;
 }
 export function LoadError({ err, retry }: { err: string; retry: () => void }) {
   return <div className="dash"><div className="errbox"><b>{err}</b><p style={{ margin: "8px 0 12px", color: "#4e5557" }}>Try again. If it keeps happening, an Admin can open <a href="/api/health" target="_blank" rel="noreferrer">/api/health</a> to see which step is slow.</p>
     <button type="button" onClick={retry} style={{ background: "#b21010", color: "#fff", border: 0, padding: "8px 16px", fontWeight: 700 }}>Try again</button></div></div>;
 }
 export function Live({ at }: { at?: string | null }) {
-  const t = at ? new Date(at) : null;
-  return <span className="live"><i className="dot" />Live · updates with every new submission{t ? ` · last data ${t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}, ${t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</span>;
+  const d = at ? new Date(at) : null;
+  return <span className="live"><i className="dot" />live · last data {d ? d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—"}</span>;
 }
 
 /* ---------- style C: small red line icons beside each card label, picked from the label's words ---------- */
@@ -188,6 +195,57 @@ const ICONS: [RegExp, string][] = [
 ];
 export function Lbl({ t }: { t: string }) {
   const p = ICONS.find(([re]) => re.test(t.toLowerCase()))?.[1] || ICONS[ICONS.length - 2][1];
-  return <div className="k kc"><span className="ic"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: p }} /></span><span>{t}</span></div>;
+  void p; /* icons removed at the team's request; labels only */
+  return <div className="k kc">{t}</div>;
 }
 export const Pill = ({ children }: { children: React.ReactNode }) => <span className="pill">{children}</span>;
+
+/* ---------- the final design's building blocks ---------- */
+export function PdfButton({ title }: { title: string }) {
+  const [open, setOpen] = useState(false); const [size, setSize] = useState<"landscape" | "portrait">("landscape"); const [defs, setDefs] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!open) return; const f = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); }; document.addEventListener("mousedown", f); return () => document.removeEventListener("mousedown", f); }, [open]);
+  const go = () => {
+    setOpen(false);
+    /* the PDF is made by the browser from this page: A4, chosen orientation, cards never split; nothing extra to load */
+    const st = document.createElement("style"); st.id = "pdf-page"; st.textContent = `@page { size: A4 ${size}; margin: 12mm; }`; document.head.appendChild(st);
+    let defsEl: HTMLElement | null = null;
+    if (defs) { const items = [...document.querySelectorAll<HTMLElement>("[data-tip]")].map(b => { const t = JSON.parse(b.dataset.tip || "{}"); const card = b.closest(".st, .c, .hero, .scard"); const name = card?.querySelector("h3, .k")?.textContent || ""; return { name, ...t }; }).filter((x, i, a) => x.name && a.findIndex(y => y.name === x.name) === i);
+      defsEl = document.createElement("div"); defsEl.className = "pdefs print-only"; defsEl.innerHTML = `<h2>definitions</h2><dl>${items.map(x => `<dt>${x.name}</dt><dd>${x.definition} Source: ${x.source}. Period: ${x.period}. Coverage: ${x.coverage}.</dd>`).join("")}</dl>`;
+      document.querySelector(".dash")?.appendChild(defsEl); }
+    const old = document.title; document.title = `SocEnt 360 · ${title} · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+    const done = () => { st.remove(); defsEl?.remove(); document.title = old; window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done); window.print(); setTimeout(done, 60000);
+  };
+  return <div className="pdfw" ref={ref}>
+    <button type="button" className="pdf" onClick={() => setOpen(!open)} aria-expanded={open}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>Download PDF</button>
+    {open ? <div className="pmenu" role="dialog" aria-label="Download this page"><div className="h">download this page</div>
+      <label className={size === "landscape" ? "sel" : ""}><input type="radio" name="pdfsize" checked={size === "landscape"} onChange={() => setSize("landscape")} /><div><b>PDF · A4 landscape</b><span>this page with your current filters</span></div></label>
+      <label className={size === "portrait" ? "sel" : ""}><input type="radio" name="pdfsize" checked={size === "portrait"} onChange={() => setSize("portrait")} /><div><b>PDF · A4 portrait</b><span>best for printing</span></div></label>
+      <label><input type="checkbox" checked={defs} onChange={e => setDefs(e.target.checked)} /><div><b>include definitions</b><span>adds the (i) notes as a final page</span></div></label>
+      <button type="button" className="go" onClick={go}>Download PDF</button><div className="h" style={{ paddingTop: 0 }}>in the print window, choose “Save as PDF”</div></div> : null}
+  </div>;
+}
+/* page header: title, subtitle, live note, Download PDF, then controls; prints with the filters used and a footer */
+export function PageHead({ title, titleNode, sub, at, children, crumb, flat, f, options }: { title: string; titleNode?: React.ReactNode; sub?: React.ReactNode; at?: string | null; children?: React.ReactNode; crumb?: React.ReactNode; flat?: boolean; f?: Filters; options?: Options }) {
+  const ctx = f ? (["sector", "programme", "cohort", "state", "org"] as const).map(k => { const v = f[k]; const lab = v ? ((options as any)?.[k] || []).find((o: any) => o.value === v)?.label || v : "all"; return `${k}: ${lab}`; }) : [];
+  return <div className={`band${flat ? " flat" : ""}`}>{crumb ? <div className="crumb">{crumb}</div> : null}
+    <div className="bh"><h1>{titleNode || title}</h1>{sub ? <span className="sub">{sub}</span> : null}<div className="act"><Live at={at} /><PdfButton title={title} /></div></div>
+    {ctx.length ? <div className="pctx">{ctx.map(c => <span key={c}>{c}</span>)}<span>downloaded {new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div> : null}
+    {children}</div>;
+}
+export function PrintFoot() { return <div className="pfoot"><span>SocEnt 360 · the^delta · confidential, for internal use</span><span>figures as reported by organisations · definitions in the (i) notes</span></div>; }
+export type Row = { label: string; value: number; text: string; onClick?: () => void };
+export function Hero({ k, v, s, rows, ft, tip, pill }: { k: string; v: string; s?: React.ReactNode; rows?: Row[]; ft?: { b: string; t: string; onClick?: () => void }[]; tip?: Tip | null; pill?: string }) {
+  const mx = Math.max(1, ...(rows || []).map(r => r.value));
+  return <div className="hero"><Info tip={tip} /><div className="k">{k}</div><div className="v">{v}</div>{s ? <div className="s">{s}</div> : null}{pill ? <span className="pill">{pill}</span> : null}
+    {rows?.length ? <ul>{rows.map(r => <li key={r.label} className={r.onClick ? "click" : ""} onClick={r.onClick}><span>{r.label}</span><i><b style={{ width: `${(r.value / mx) * 100}%` }} /></i><em>{r.text}</em></li>)}</ul> : null}
+    {ft?.length ? <div className="ft">{ft.map(x => <div key={x.t} className={x.onClick ? "click" : ""} onClick={x.onClick}><b>{x.b}</b>{x.t}</div>)}</div> : null}</div>;
+}
+export function St({ k, v, s, tip, red, grey, onClick }: { k: string; v: React.ReactNode; s?: React.ReactNode; tip?: Tip | null; red?: boolean; grey?: boolean; onClick?: () => void }) {
+  return <div className={`st${onClick ? " click" : ""}`} onClick={onClick}><Info tip={tip} /><div className="k">{k}</div><div className={`v${red ? " r" : ""}${grey ? " g" : ""}`}>{v}</div>{s ? <div className="s">{s}</div> : null}</div>;
+}
+export function Panel({ hero, children }: { hero: React.ReactNode; children: React.ReactNode }) { return <div className="wrap">{hero}<div className="grid10">{children}</div></div>; }
+export function Card({ span, title, lede, tip, children, className = "" }: { span: number; title: React.ReactNode; lede?: React.ReactNode; tip?: Tip | null; children: React.ReactNode; className?: string }) {
+  return <section className={`c s${span} ${className}`}><Info tip={tip} /><h3>{title}</h3>{lede ? <div className="lede">{lede}</div> : null}{children}</section>;
+}

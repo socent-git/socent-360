@@ -1,6 +1,7 @@
 /* SocEnt 360 · Impact (all sectors, and one sector). Every figure is calculated here from active readings. */
 import { Data, Filters, Org, Subject, scope, grantsIn, anyFilter, val, all, sum, first, SECTORS, SECTOR_NAME, STATE_NAMES, options } from "./data";
 import type { Tip } from "./overview";
+const fmtBig = (v: number) => (v >= 1e7 ? `${(v / 1e6).toFixed(1).replace(/\.0$/, "")}M` : v >= 1e5 ? `${(v / 1e5).toFixed(1).replace(/\.0$/, "")} lakh` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : String(Math.round(v)));
 import { linkedPairs } from "./organisations";
 
 const WHO: Record<string, string> = {
@@ -88,6 +89,31 @@ export function computeImpact(D: Data, f: Filters) {
         bands: bands.map(([a, b, l], i) => { const v = xs.filter(p => p >= a && p < b); return { key: String(i), label: l, n: v.length, share: T ? sum(v) / T : 0 }; }),
         largest: orgReach.slice().sort((a, b) => b.p - a.p).slice(0, 5).map(x => (x.o as any).name),
         tip: { definition: "How the people reached are spread across organisations: how much of the total the largest organisations account for, and how many organisations work at each scale.", source: "Catalysts for Change submissions, with the book's adjustments", period: "Life to date, July 2026", coverage: `${xs.length} organisations reporting` } as Tip }; })(),
+    /* what every ₹1 of the^delta's grants has led to (grants: all years; raised, jobs, income: FY 2025-26) */
+    roi: (() => {
+      const gAll = grantsIn(D, f, orgs); const granted = sum(gAll.map(x => x.amount));
+      const raisedCr = sum(withSub.map(o => { const r = first(o, "funds_raised_fy"); return r && r.extra?.countedInTotal !== false ? r.num : 0; }));
+      const ftAll = sum(withSub.map(o => val(o, "ft_employees")));
+      const row = (os: (Org | Subject)[], g: number) => { const rc = sum(os.map(o => { const r = first(o, "funds_raised_fy"); return r && r.extra?.countedInTotal !== false ? r.num : 0; }));
+        const pp = sum(os.map(participantsOf)), ft = sum(os.map(o => val(o, "ft_employees"))), ic = sum(os.map(o => val(o, "income_enabled_cr")));
+        return { granted: g, raised: g ? (rc * 1e7) / g : null, people: g ? pp / (g / 1e5) : null, jobs: g ? ft / (g / 1e7) : null, income: g && ic ? (ic * 1e7) / g : null }; };
+      return { portfolio: row(withSub, granted), sectors: SECTORS.map(s => { const os = orgs.filter(o => o.sector === s.id); return { id: s.id, name: s.name, ...row(os, sum(grantsIn(D, f, os).map(x => x.amount))) }; }).filter(r => r.granted > 0),
+        raisedCr, ftAll, outcomeOrgs: rep.filter(o => all(o, "impact").some(r => r.period === "July 2026" && /%|recover|proficien|improv|gain|outcome|readiness|averted|saved/i.test((r.label || "") + (r.text || "")))).length,
+        tip: { definition: "What the^delta’s grants have led to: funds alumni raised, people reached, full-time jobs and income enabled, divided by the amount granted.", source: "Grant tracker; Catalysts for Change submissions", period: "Grants: all years to date · raised, jobs, income: FY 2025-26", coverage: `${rep.length} organisations reporting` } as Tip };
+    })(),
+    /* the stand-out result of each sector, from its own data */
+    highlights: (() => { const out: Record<string, string> = {};
+      const inSec = (id: string) => rep.filter(o => o.sector === id);
+      const topIncome = (id: string) => inSec(id).map(o => ({ o, cr: val(o, "income_enabled_cr") || 0, ppl: val(o, "income_people") || 0 })).sort((a, b) => b.cr - a.cr)[0];
+      const lead = (id: string) => { const o = inSec(id).map(o => ({ o, p: participantsOf(o) || 0 })).sort((a, b) => b.p - a.p)[0]?.o; const m = o ? measuresOf(o).find(x => x.value != null && !/states|cost/i.test(x.label)) : null; return o && m ? `${fmtBig(m.value!)} ${m.label.toLowerCase()} · ${o.name}` : null; };
+      out.education_learning = edu.schools ? `${fmtBig(edu.schools)} schools reached, ${Math.round((edu.schoolsShare || 0) * 100)}% of India’s government and aided schools` : lead("education_learning") || "";
+      out.health_wellbeing = lead("health_wellbeing") || "";
+      const sk = topIncome("career_skilling"); out.career_skilling = sk?.cr ? `${fmtBig(sk.ppl)} people earning ₹${Math.round(sk.cr).toLocaleString("en-IN")} Cr more a year · ${sk.o.name}` : lead("career_skilling") || "";
+      const pw = sum(orgs.filter(o => o.sector === "access_inclusion").flatMap(o => all(o, "pwd_supported").map(r => r.num))); out.access_inclusion = pw ? `${fmtBig(pw)} persons with disabilities supported` : lead("access_inclusion") || "";
+      const em = topIncome("employment_entrepreneurship"); out.employment_entrepreneurship = em?.cr ? `${fmtBig(em.ppl)} people earning ₹${em.cr.toFixed(1)} Cr through ${em.o.name}` : lead("employment_entrepreneurship") || "";
+      const ag = sum(inSec("agro_aquatic").map(o => val(o, "income_enabled_cr"))); out.agro_aquatic = ag ? `₹${ag.toFixed(1)} Cr of new income for farmers and fishers` : lead("agro_aquatic") || "";
+      const ct = sum(orgs.filter(o => o.sector === "ecosystem_institutional").map(o => val(o, "courtrooms_reached"))); out.ecosystem_institutional = ct ? `${ct.toLocaleString("en-IN")} courtrooms using Adalat AI` : lead("ecosystem_institutional") || "";
+      return out; })(),
     reach, heat, sectors: SECTORS.map(s => s.name),
     notes: { reporting: repAll.length, total: filtered ? orgs.length : orgs.length, overlap: edu.overlap, idr: !filtered }
   };

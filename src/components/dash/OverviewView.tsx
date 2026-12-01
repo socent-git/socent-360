@@ -1,114 +1,84 @@
 "use client";
 import { useState } from "react";
-import { plural, Lbl, Pill, Info, HSplit, MiniBars, Ring, Spark, Bar, IndiaMap, Legend, Treemap, SectorTabs, FilterBar, Drill, DrillReq, Live, useFilters, useData, cr, crv, n0, pct, big, RED, DARK, SLATE, SC, SC2, stateName, LoadError, Skeleton } from "./ui";
-
-const STREAM_COL = ["#ffffff", "#f6b3b3", "#ee8282", "rgba(255,255,255,.55)", "rgba(255,255,255,.38)", "rgba(255,255,255,.26)", "rgba(255,255,255,.18)"];
+import { Info, IndiaMap, Legend, SectorTabs, FilterBar, Drill, DrillReq, useFilters, useData, cr, crv, n0, pct, big, plural, SC, SC2, SECTOR_COL, LoadError, Skeleton, PageHead, PrintFoot, Hero, St, Panel, Card } from "./ui";
 
 export function OverviewView({ staff, initial }: { staff: boolean; initial?: { filters: any; data: any } | null }) {
   const [f, set] = useFilters(initial?.filters);
   const { d, err, loading, retry } = useData<any>("/api/dashboard/overview", { filters: f }, initial ? { key: JSON.stringify({ filters: initial.filters }), data: initial.data } : null);
   const [drill, setDrill] = useState<DrillReq>(null);
-  const [mapPop, setMapPop] = useState<string | null>(null);
+  const [pop, setPop] = useState<string | null>(null);
   const [award, setAward] = useState<string | null>(null);
   const open = (kind: string, key = "") => setDrill({ kind, key });
   if (err) return <LoadError err={err} retry={retry} />;
   if (!d && loading) return <Skeleton />;
-  if (!d || d.empty) return <div className="errbox">No register has been imported yet. An Admin can import it from Settings › Import register.</div>;
-  const c = d.capital, st = d.status, fo = d.founders, workCounts = Object.fromEntries(d.maps.work.map((s: any) => [s.code, s.n]));
-  const pop = mapPop ? d.maps.work.find((s: any) => s.code === mapPop) : null;
+  if (!d || d.empty) return <div className="dash"><div className="errbox">No register has been imported yet. An Admin can import it from Settings › Import register.</div></div>;
+  const c = d.capital, st = d.status, fo = d.founders;
+  const work = Object.fromEntries(d.maps.work.map((s: any) => [s.code, s.n]));
+  const popS = pop ? d.maps.work.find((s: any) => s.code === pop) : null;
   const aw = award ? d.awards.top.find((a: any) => a.award === award) : null;
-  const J = d.journey; const maxJ = Math.max(1, ...J.map((j: any) => j.orgs));
-  return <div className="dash" style={{ opacity: loading ? 0.7 : 1 }}>
-    <div className="band">
-      <div className="bh"><div><h1>our portfolio at a glance</h1><div className="sub">{plural(d.supported.n, "social enterprise")} across 7 sectors, backed through {plural(d.supported.programmes.filter((p: any) => p.n).length, "programme")}</div></div><Live at={d.header.importedAt} /></div>
+  const progs = d.supported.programmes.filter((p: any) => p.n).length;
+  const tree = [...d.sectors].filter((s: any) => s.n).sort((a: any, b: any) => b.n - a.n);
+  const inc = d.cohorts.incubator.filter((x: any) => x.multiplier != null);
+  const mxM = Math.max(1, ...inc.map((x: any) => x.multiplier));
+  return <div className="dash" style={{ opacity: loading ? 0.75 : 1 }}>
+    <PageHead title="our portfolio at a glance" sub={`${plural(d.supported.n, "social enterprise")} · 7 sectors · ${plural(progs, "programme")}`} at={d.header.importedAt} f={f} options={d.options}>
       <SectorTabs options={d.options} value={f.sector} onChange={v => set("sector", v)} />
       <FilterBar options={d.options} f={f} set={set} />
+    </PageHead>
+
+    <Panel hero={<Hero tip={c.tip} k="capital disbursed" v={cr(c.total)} s="paid to alumni organisations, to date"
+      rows={c.streams.map((s: any) => ({ label: s.name, value: s.value, text: cr(s.value, 1), onClick: () => open("stream", s.name) }))}
+      ft={[{ b: n0(c.grants), t: "grants" }, { b: n0(c.orgsFunded), t: "organisations", onClick: () => open("funded") }, { b: n0(c.donors), t: "donors" }]} />}>
+      <St tip={d.supported.tip} k="organisations supported" v={n0(d.supported.n)} s={`${plural(progs, "programme")} · 7 sectors`} onClick={() => open("all")} />
+      <St tip={st.tip} k="still operating" v={n0(st.operating)} s={<><b>{pct(st.pct)}</b> of {n0(st.universe)} · <span className="rd lk" onClick={() => open("status", "closed")}>{n0(st.closed)} shut down</span></>} />
+      <St tip={fo.tip} k="founders" v={n0(fo.total)} s={<><b>{pct(fo.womenPct)} women</b> · {fo.trans} trans<br /><b>{fo.lgbtqia} LGBTQIA+</b>{fo.genderKnown ? ` · ${n0(fo.womenLed)} women-led organisations` : ""}</>} />
+      <St tip={d.raised.tip} k="capital raised by alumni" v={crv(d.raised.total, 0)} s={`FY 2025-26 · ${d.raised.n} reporting`} />
+      <St tip={d.firstCheque.tip} k="first cheque" v="—" grey s="needs one field in the register" />
+      <St tip={d.participants.tip} k="programme participants" v={big(d.participants.total, true)} s={`life to date · ${d.participants.categories.slice(0, 2).map((x: any) => `${x.label.split(" ")[0].toLowerCase()} ${big(x.value)}`).join(", ")}`} />
+      <St tip={d.employees.tipFt} k="full-time employees" v={n0(d.employees.ft)} s={`${d.employees.n} organisations · 31 May 2026`} />
+      <St tip={d.employees.tipPt} k="part-time employees" v={n0(d.employees.pt)} s={`${pct(d.employees.pt / (d.employees.ft + d.employees.pt || 1))} of all staff`} />
+      <St tip={d.multiplier.tip} k="incubator grant multiplier" v={d.multiplier.value != null ? `${d.multiplier.value.toFixed(1)}x` : "—"} red s="raised per ₹1 granted, year after" />
+      <St tip={d.awards.tip} k="awards & recognitions" v={n0(d.awards.total)} s={`won by ${plural(d.awards.orgs, "organisation")}`} />
+    </Panel>
+    {d.filtered && !d.supported.n ? <div className="errbox"><b>No organisations match these filters.</b> <button type="button" className="linkish" onClick={() => (["sector", "programme", "cohort", "state", "org"] as const).forEach(k => set(k, undefined))}>reset all</button></div> : null}
+
+    <div className="sec">
+      <Card span={12} title="funding journey" lede="organisations funded at each stage · amount disbursed at that stage · click a stage to see them" tip={{ definition: "Organisations that received at least one disbursed grant at each stage; an organisation funded at several stages appears in each.", source: "Grant tracker", period: "All grants to date", coverage: `${c.grants} grants · ${c.orgsFunded} organisations` }}>
+        <div className="steps">{d.journey.map((j: any) => <button type="button" key={j.key} className="stp" onClick={() => open("stage", j.key)}><div className="p">{j.programme.toLowerCase()} · {j.stage.toLowerCase()}</div><div className="n">{j.orgs}</div><div className="a">{cr(j.amount)}</div><div className="f">{j.from}</div></button>)}</div>
+      </Card>
+      <Card span={6} title="where alumni work" lede={`states where alumni run programmes · ${d.maps.work.length} states & UTs · ${d.maps.pan.length} work across India · click a state`} tip={{ definition: "States where alumni organisations run programmes, as they reported. Head offices are shown separately.", source: "Catalysts for Change interactive map", period: "June 2026", coverage: `${d.maps.geoRecorded} organisations` }}>
+        <div className="mapw" style={{ position: "relative" }}><IndiaMap counts={work} height={300} selected={pop || f.state} onPick={code => setPop(work[code] ? code : null)} />
+          <div>{d.maps.work.slice(0, 10).map((s: any) => <div key={s.code} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) 90px 30px" }} onClick={() => setPop(s.code)}><span>{s.name}</span><span className="bar"><b style={{ width: `${(s.n / d.maps.work[0].n) * 100}%` }} /></span><b>{s.n}</b></div>)}<Legend scale={SC} /></div>
+          {popS ? <div className="pop" style={{ left: 12, top: 12 }}><button className="x" onClick={() => setPop(null)} aria-label="Close">×</button><h4>{popS.name}</h4><div className="cnt">{plural(popS.n, "organisation")}{d.maps.pan.length ? ` + ${d.maps.pan.length} across India` : ""}</div>
+            <ul>{popS.orgs.slice(0, 8).map((o: string) => <li key={o}>{o}</li>)}</ul><button className="linkish" style={{ marginTop: 6 }} onClick={() => open("state", popS.code)}>{popS.n > 8 ? `+ ${popS.n - 8} more · open the list ›` : "open the list ›"}</button></div> : null}</div>
+      </Card>
+      <Card span={6} title="where alumni are headquartered" lede={`head office only · ${d.maps.hqRecorded} of ${d.supported.n} recorded${d.maps.top3Share != null ? ` · 3 states hold ${pct(d.maps.top3Share)}` : ""}`} tip={{ definition: "Head office of each organisation, shown apart because head office is not where the work happens.", source: "Organisation directory › Headquarters", period: "As recorded", coverage: `${d.maps.hqRecorded} organisations` }}>
+        <div className="mapw"><IndiaMap counts={Object.fromEntries(d.maps.hq.map((s: any) => [s.code, s.n]))} scale={SC2} height={300} onPick={code => open("hq", code)} />
+          <div>{d.maps.hq.slice(0, 10).map((s: any) => <div key={s.code} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) 90px 30px" }} onClick={() => open("hq", s.code)}><span>{s.name}</span><span className="bar g"><b style={{ width: `${(s.n / d.maps.hq[0].n) * 100}%` }} /></span><b>{s.n}</b></div>)}<Legend scale={SC2} /></div></div>
+      </Card>
+      <Card span={5} title="organisations by sector" lede="the seven Catalysts for Change sectors · click to filter the page" tip={{ definition: "Organisations by their Catalysts for Change sector.", source: "Organisation directory › Sector", period: "As recorded", coverage: `${tree.reduce((t: number, s: any) => t + s.n, 0)} organisations` }}>
+        <div className="tree">{tree.map((s: any, i: number) => <button type="button" key={s.id} className={`tc${f.sector && f.sector !== s.id ? " dim" : ""}`} style={{ background: SECTOR_COL[s.id], gridColumn: `span ${i < 2 ? 2 : 1}` }} onClick={() => set("sector", f.sector === s.id ? undefined : s.id)}><b>{s.n}</b><span>{s.name}</span><em>{Math.round((s.n / (s.total || 1)) * 100)}%</em></button>)}</div>
+      </Card>
+      <Card span={4} title="who funds the grants" lede={`capital disbursed by donor · top ${d.donors.length} of ${c.donors}`} tip={{ definition: "Capital disbursed, by the donor named on each grant.", source: "Grant tracker", period: "All grants to date", coverage: `${c.donors} donors` }}>
+        {d.donors.map((x: any, i: number) => <div key={x.donor} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) 90px 82px" }} onClick={() => open("donor", x.donor)}><span>{x.donor}</span><span className={`bar${i ? " g" : ""}`}><b style={{ width: `${(x.value / d.donors[0].value) * 100}%` }} /></span><b>{cr(x.value)}</b></div>)}
+        {d.topDonor ? <div className="note">{d.topDonor}: {pct(d.topDonorShare)} of all capital disbursed</div> : null}
+      </Card>
+      <Card span={3} title="portfolio health" lede={`${n0(st.universe)} organisations, June 2026 · ${pct(st.pct)} operating`} tip={st.tip}>
+        {([["operating, reported", st.reported, "reported", true], ["operating, no 2026 data", st.nodata, "nodata", true], ["meri mitti / launchpad", st.mmlp, "", true], ["shut down", st.closed, "closed", false]] as [string, number, string, boolean][]).filter(([, v, k]) => k || v).map(([l, v, k, g]) =>
+          <div key={l} className={`row${k ? " click" : ""}`} style={{ gridTemplateColumns: "minmax(0,1fr) 70px 30px" }} onClick={() => k && open("status", k)}><span>{l}</span><span className={`bar${g ? " g" : ""}`}><b style={{ width: `${(v / Math.max(st.reported, 1)) * 100}%` }} /></span><b>{v}</b></div>)}
+        {st.review ? <div className="note">{st.review} {st.review === 1 ? "entry" : "entries"} under review as possible duplicates</div> : null}
+      </Card>
+      <Card span={8} title="cohort performance" lede={`incubator grant multiplier by cohort · red: above the portfolio average of ${d.cohorts.average?.toFixed(1)}x`} tip={d.multiplier.tip}>
+        {inc.length ? <><div className="cohc" style={{ ["--n" as any]: inc.length }}>{inc.map((x: any) => <div key={x.cohort} title={`${x.cohort}: ${x.orgs} organisations, ${x.multiplier.toFixed(1)}x`}><span className="m">{x.multiplier.toFixed(1)}x</span><span className="b" style={{ height: `${(x.multiplier / mxM) * 120}px`, background: x.multiplier >= (d.cohorts.average || 0) ? "#b21010" : "#d5d9d9" }} /></div>)}</div>
+          <div className="cohl" style={{ ["--n" as any]: inc.length }}>{inc.map((x: any) => <span key={x.cohort}>{x.cohort}</span>)}</div></> : <div className="empty-note">No cohort multipliers for these filters.</div>}
+      </Card>
+      <Card span={4} title="recognised for creating change" lede={`most frequent awards · click to see ${staff ? "the founders" : "the organisations"}`} tip={d.awards.tip}>
+        <div style={{ position: "relative" }}>{d.awards.top.slice(0, 6).map((a: any, i: number) => <div key={a.award} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) 90px 28px" }} onClick={() => setAward(award === a.award ? null : a.award)}><span>{a.award}</span><span className={`bar${i && award !== a.award ? " g" : ""}`}><b style={{ width: `${(a.n / d.awards.top[0].n) * 100}%` }} /></span><b>{a.n}</b></div>)}
+          {aw ? <div className="pop" style={{ right: 0, top: 0 }}><button className="x" onClick={() => setAward(null)} aria-label="Close">×</button><h4>{aw.award}</h4><div className="cnt">{plural(aw.n, staff ? "founder" : "award")}</div>
+            <ul>{aw.people.map((p: any, i: number) => <li key={i}><span>{staff && p.founder ? p.founder : p.org}</span><em>{staff && p.founder ? p.org : p.year}</em></li>)}</ul></div> : null}</div>
+      </Card>
     </div>
-
-    <div className="ribbon">
-      <div className="t hero"><Info tip={c.tip} /><div className="k">capital disbursed</div><div className="v">{cr(c.total)}</div><div className="s">paid to alumni organisations, to date</div>
-        <div className="streams">{c.streams.map((s: any) => <button type="button" key={s.name} onClick={() => open("stream", s.name)}><span>{s.name}</span><i><b style={{ width: `${(s.value / c.streams[0].value) * 100}%` }} /></i><span>{cr(s.value, 1)}</span></button>)}</div>
-        <div className="hfoot"><div><b>{n0(c.grants)}</b>grants</div><div className="clickable" onClick={() => open("funded")}><b>{n0(c.orgsFunded)}</b>organisations funded</div><div style={{ textAlign: "right" }}><b>{n0(c.donors)}</b>donors</div></div></div>
-      <div className="t click" onClick={() => open("all")}><Info tip={d.supported.tip} /><Lbl t="organisations supported" /><div className="v">{n0(d.supported.n)}</div><div className="s">{plural(d.supported.programmes.filter((p: any) => p.n).length, "programme")} · 7 sectors</div></div>
-      <div className="t"><Info tip={st.tip} /><Lbl t="still operating" /><div className="v">{n0(st.operating)}</div><Pill>{pct(st.pct)} survival</Pill><div className="s">of {n0(st.universe)} · <span className="clickable" onClick={() => open("status", "closed")}>{n0(st.closed)} shut down</span></div></div>
-      <div className="t"><Info tip={fo.tip} /><Lbl t="founders" /><div className="v">{n0(fo.total)}</div><Pill>{pct(fo.womenPct)} women</Pill><div className="s">{fo.trans} trans · <b>{fo.lgbtqia} LGBTQIA+</b>{fo.genderKnown ? ` · ${n0(fo.womenLed)} women-led orgs` : ""}</div></div>
-      <div className="t"><Info tip={d.raised.tip} /><Lbl t="capital raised by alumni" /><div className="v">{crv(d.raised.total, 0)}</div><div className="s">FY 2025-26 · {d.raised.n} reporting</div></div>
-      <div className="t empty"><Info tip={d.firstCheque.tip} /><Lbl t="first cheque" /><div className="v">—</div><div className="s">needs one field in the register</div></div>
-      <div className="t"><Info tip={d.participants.tip} /><Lbl t="programme participants" /><div className="v">{big(d.participants.total, true)}</div><Pill>life to date</Pill><div className="s">{d.participants.categories.slice(0, 2).map((x: any) => `${x.label.split(" ")[0].toLowerCase()} ${big(x.value)}`).join(" · ")}</div></div>
-      <div className="t"><Info tip={d.employees.tipFt} /><Lbl t="full-time employees" /><div className="v">{n0(d.employees.ft)}</div><div className="s">{d.employees.n} organisations · May 2026</div></div>
-      <div className="t"><Info tip={d.employees.tipPt} /><Lbl t="part-time employees" /><div className="v">{n0(d.employees.pt)}</div><div className="s">{pct(d.employees.pt / (d.employees.ft + d.employees.pt || 1))} of all staff</div></div>
-      <div className="t"><Info tip={d.multiplier.tip} /><Lbl t="incubator grant multiplier" /><div className="v r">{d.multiplier.value != null ? `${d.multiplier.value.toFixed(1)}x` : "—"}</div><div className="s">raised per ₹1 granted, year after</div></div>
-      <div className="t"><Info tip={d.awards.tip} /><Lbl t="awards & recognitions" /><div className="v">{n0(d.awards.total)}</div><div className="s">won by {plural(d.awards.orgs, "organisation")}</div></div>
-    </div>
-    {d.filtered && !d.supported.n ? <div className="errbox" style={{ marginTop: 0 }}><b>No organisations match these filters.</b> <button type="button" className="linkish" onClick={() => (["sector", "programme", "cohort", "state", "org"] as const).forEach(k => set(k, undefined))}>Reset all</button></div> : null}
-
-    <div className="grid">
-      <div className="c" style={{ gridColumn: "1/13", gridRow: "span 2" }}><Info tip={{ definition: "Organisations that received at least one disbursed grant at each stage; an organisation funded at several stages appears in each. Arrows show how many came from the stage before.", source: "Grant tracker (FUNDING TXN AUDIT), Seed / Scale as recorded on each grant", period: "All grants to date", coverage: `${c.grants} grants · ${c.orgsFunded} organisations` }} />
-        <h3>funding journey</h3><div className="lede">Organisations that received a grant at each stage · amount disbursed at that stage · click a stage to see the organisations</div>
-        <div className="jlist">{J.map((j: any) => <button type="button" key={j.key} onClick={() => open("stage", j.key)}><span><b>{j.programme} · {j.stage}</b><em>{j.from}</em></span><span><b>{j.orgs}</b><em>{cr(j.amount)}</em></span></button>)}</div>
-        <svg className="journey" viewBox="0 0 1530 240">{J.map((j: any, k: number) => { const cw = 252, gap = 52, x = 10 + k * (cw + gap), base = 210, h = Math.max(10, Math.pow(j.orgs / maxJ, 0.62) * 150);
-          const col = [DARK, RED, "#8e0a0a", "#d34545", "#a52a2a"][k];
-          return <g key={k} className="stage" onClick={() => open("stage", j.key)}>
-            <text x={x} y={22} className="stp">{j.programme.toLowerCase()}</text><text x={x} y={48} className="sts">{j.stage}</text><text x={x + cw - 6} y={48} className="sta" textAnchor="end">{cr(j.amount)}</text>
-            <rect x={x} y={base - h} width={cw} height={h} fill={col} /><text x={x + 14} y={h > 44 ? base - h + 34 : base - h - 10} className="stn" style={{ fill: h > 44 ? "#fff" : DARK }}>{j.orgs}</text>
-            <text x={x} y={base + 22} className="stf">{j.from}</text>
-            {k < 4 ? <g><path d={`M${x + cw + 6},${base - 50} l36,0 l-7,-6 M${x + cw + 42},${base - 50} l-7,6`} stroke={SLATE} strokeWidth="2" fill="none" /><text x={x + cw + 26} y={base - 60} className="stl" textAnchor="middle">{J[k + 1].link}</text></g> : null}</g>; })}</svg></div>
-
-      <div className="c" style={{ gridColumn: "1/7", gridRow: "span 3" }}><Info tip={{ definition: "States where alumni organisations run programmes, as they reported. Head offices are shown separately and never counted here.", source: "Catalysts for Change interactive map", period: "June 2026", coverage: `${d.maps.geoRecorded} organisations with geography recorded · ${d.maps.pan.length} work across India` }} />
-        <h3>where alumni work {d.maps.pan.length ? <span className="pill clickable" onClick={() => open("pan")}>Pan India presence</span> : null}</h3>
-        <div className="lede">Click a state to see who works there · {d.maps.work.length} states &amp; UTs · {d.maps.pan.length} organisations work across India</div>
-        <div style={{ display: "flex", gap: 6, flex: 1, position: "relative", minHeight: 0 }}>
-          <div className="mapbox" style={{ flex: 1.2 }}><IndiaMap counts={workCounts} selected={mapPop || f.state} onPick={code => setMapPop(workCounts[code] ? code : null)} height={330} /></div>
-          <div style={{ flex: 0.85, paddingTop: 4 }}><div className="k" style={{ marginBottom: 5 }}>organisations working</div>
-            {d.maps.work.slice(0, 12).map((s: any) => <div key={s.code} className="lr click" style={{ gridTemplateColumns: "100px 1fr 22px" }} onClick={() => setMapPop(s.code)}><span>{s.name}</span><Bar v={s.n} max={d.maps.work[0].n} /><b>{s.n}</b></div>)}<Legend scale={SC} /></div>
-          {pop ? <div className="pop" style={{ left: 120, top: 20 }}><button className="x" onClick={() => setMapPop(null)} aria-label="Close">×</button><h4>{pop.name}</h4><div className="cnt">{pop.n} organisations{d.maps.pan.length ? ` + ${d.maps.pan.length} pan-India` : ""}</div>
-            <ul>{pop.orgs.slice(0, 8).map((o: string) => <li key={o}>{o}</li>)}</ul>{pop.n > 8 ? <button className="note" style={{ background: "none", border: 0, color: RED, fontWeight: 700, padding: 0 }} onClick={() => open("state", pop.code)}>+ {pop.n - 8} more · open list ›</button> : <button className="note" style={{ background: "none", border: 0, color: RED, fontWeight: 700, padding: 0 }} onClick={() => set("state", pop.code)}>Filter the page to {pop.name} ›</button>}</div> : null}
-        </div></div>
-      <div className="c" style={{ gridColumn: "7/13", gridRow: "span 3" }}><Info tip={{ definition: "Head office of each organisation. Shown apart because head office is not where the work happens.", source: "Organisation directory › Headquarters", period: "As recorded", coverage: `${d.maps.hqRecorded} of ${d.supported.n} organisations` }} />
-        <h3>where alumni are headquartered</h3><div className="lede">Head office of each organisation · {d.maps.hqRecorded} of {d.supported.n} recorded{d.maps.top3Share != null ? <> · <b style={{ color: DARK }}>3 states hold {pct(d.maps.top3Share)}</b></> : null}</div>
-        <div style={{ display: "flex", gap: 6, flex: 1, minHeight: 0 }}>
-          <div className="mapbox" style={{ flex: 1.2 }}><IndiaMap counts={Object.fromEntries(d.maps.hq.map((s: any) => [s.code, s.n]))} scale={SC2} onPick={code => open("hq", code)} height={330} /></div>
-          <div style={{ flex: 0.85, paddingTop: 4 }}><div className="k" style={{ marginBottom: 5 }}>head offices</div>
-            {d.maps.hq.slice(0, 12).map((s: any) => <div key={s.code} className="lr click" style={{ gridTemplateColumns: "100px 1fr 22px" }} onClick={() => open("hq", s.code)}><span>{s.name}</span><Bar v={s.n} max={d.maps.hq[0].n} color={DARK} /><b>{s.n}</b></div>)}<Legend scale={SC2} /></div></div></div>
-
-      <div className="c" style={{ gridColumn: "1/6", gridRow: "span 2" }}><Info tip={{ definition: "Organisations by their Catalysts for Change sector. Click a block to filter the whole page.", source: "Organisation directory › Sector", period: "As recorded", coverage: `${d.sectors.reduce((t: number, s: any) => t + s.n, 0)} organisations` }} />
-        <h3>organisations by sector</h3><div className="lede">The seven Catalysts for Change sectors · click to filter</div><Treemap items={d.sectors} selected={f.sector} onPick={id => set("sector", f.sector === id ? undefined : id)} /></div>
-      <div className="c" style={{ gridColumn: "6/10", gridRow: "span 2" }}><Info tip={{ definition: "Capital disbursed, by the donor named on each grant.", source: "Grant tracker", period: "All grants to date", coverage: `${c.donors} donors` }} />
-        <h3>who funds the grants</h3><div className="lede">Capital disbursed by donor · top {d.donors.length} of {c.donors}</div>
-        {d.donors.map((x: any, k: number) => <div key={x.donor} className="lr click" style={{ gridTemplateColumns: "100px 1fr 74px" }} onClick={() => open("donor", x.donor)}><span style={x.donor === "Not specified" ? { fontStyle: "italic", color: "#8b9192" } : undefined}>{x.donor}</span><Bar v={x.value} max={d.donors[0].value} color={k === 0 ? RED : SLATE} h={12} /><b>{cr(x.value)}</b></div>)}
-        {d.topDonor ? <div className="note" style={{ marginTop: "auto" }}>{d.topDonor}: <b style={{ color: DARK }}>{pct(d.topDonorShare)} of all capital disbursed</b></div> : null}</div>
-      <div className="c clip" style={{ gridColumn: "10/13", gridRow: "span 2" }}><Info tip={st.tip} />
-        <h3>portfolio health</h3><div className="lede">{n0(st.universe)} organisations, June 2026 · <b style={{ color: RED }}>{pct(st.pct)} operating</b></div>
-        {[["Operating, reported", st.reported, DARK, "reported"], ["Operating, no data", st.nodata, SLATE, "nodata"], ["Meri Mitti / Launchpad", st.mmlp, "#c4cbcb", ""], ["Shut down", st.closed, RED, "closed"]].map(([l, v, col, key]: any) => (d.filtered && !key && !v) ? null :
-          <div key={l} className={`lr${key ? " click" : ""}`} style={{ gridTemplateColumns: "118px 1fr 26px", margin: "5px 0" }} onClick={() => key && open("status", key)}><span>{l}</span><Bar v={v} max={Math.max(st.reported, 1)} color={col} h={11} /><b>{v}</b></div>)}
-        {st.review ? <div className="note">{st.review} entries under review as possible duplicates</div> : null}
-        <div className="chips" style={{ marginTop: 8 }}>{st.closedNames.slice(0, 5).map((x: string) => <span key={x}>{x.replace(/\s*\(.*?\)\s*/g, "")}</span>)}{st.closedNames.length > 5 ? <button onClick={() => open("status", "closed")} style={{ color: RED, fontWeight: 800 }}>+{st.closedNames.length - 5} more ›</button> : null}</div></div>
-
-      <div className="c" style={{ gridColumn: "1/9", gridRow: "span 3" }}><Info tip={d.multiplier.tip} />
-        <h3>cohort performance</h3><div className="lede">Organisations per cohort (bars) · grant multiplier one year after graduation (line) · later cohorts not yet due</div><Cohorts c={d.cohorts} /></div>
-      <div className="c" style={{ gridColumn: "9/13", gridRow: "span 3" }}><Info tip={d.awards.tip} />
-        <h3>recognised for creating change</h3><div className="lede">Click an award to see {staff ? "the founders" : "the organisations"}</div>
-        <div className="aw">{d.awards.top.map((a: any, k: number) => <button type="button" key={a.award} className={`awr${award === a.award ? " sel" : ""}`} onClick={() => setAward(award === a.award ? null : a.award)}><span>{a.award}</span><Bar v={a.n} max={d.awards.top[0].n} color={k === 0 || award === a.award ? RED : "#d5d9d9"} h={11} /><b>{a.n}</b></button>)}</div>
-        {aw ? <div className="pop" style={{ right: 14, top: 62, width: 240 }}><button className="x" onClick={() => setAward(null)} aria-label="Close">×</button><h4>{aw.award}</h4><div className="cnt">{aw.n} {staff ? "founders" : "awards"}</div>
-          <ul>{aw.people.map((p: any, i: number) => <li key={i}>{staff && p.founder ? p.founder : p.org}<em>{staff && p.founder ? p.org : p.year}</em></li>)}</ul></div> : null}</div>
-    </div>
+    <PrintFoot />
     <Drill req={drill} f={f} onClose={() => setDrill(null)} />
   </div>;
-}
-
-function Cohorts({ c }: { c: any }) {
-  const inc = c.incubator, acc = c.accelerator; const cols = [...inc.map((x: any) => ({ ...x, kind: "inc" })), null, ...acc.map((x: any) => ({ ...x, kind: "acc" }))];
-  const W = 1010, X0 = 34, bw = (W - X0 - 10) / Math.max(1, cols.length); const mxO = Math.max(16, ...cols.filter(Boolean).map((x: any) => x.orgs)), mxM = Math.max(22, ...inc.map((x: any) => x.multiplier || 0));
-  const pts: [number, number, number][] = [];
-  const bars = cols.map((it: any, k: number) => { if (!it) { const x = X0 + k * bw + bw / 2; return <line key={k} x1={x} x2={x} y1={20} y2={206} stroke="#e3e6e6" />; }
-    const x = X0 + k * bw + bw * 0.16, h = (it.orgs / mxO) * 120, isAcc = it.kind === "acc";
-    if (it.multiplier != null) pts.push([x + bw * 0.34, 206 - (it.multiplier / mxM) * 175, it.multiplier]);
-    return <g key={k}><rect x={x} y={206 - h} width={bw * 0.68} height={h} fill={isAcc ? DARK : it.multiplier == null ? "#e6e8e8" : "#c4cbcb"}><title>{`${it.cohort}: ${it.orgs} organisations${it.multiplier != null ? `, ${it.multiplier.toFixed(1)}x` : ""}`}</title></rect>
-      <text x={x + bw * 0.34} y={200} className="bn" style={{ fill: isAcc ? "#fff" : DARK }}>{it.orgs}</text><text x={x + bw * 0.34} y={222} className="ax">{it.cohort}</text></g>; });
-  const avgY = c.average != null ? 206 - (c.average / mxM) * 175 : null;
-  return <svg viewBox={`0 0 ${W} 250`} style={{ width: "100%", height: 232 }}>
-    <text x={X0} y={244} className="gl">incubator</text>{acc.length ? <text x={X0 + (inc.length + 1) * bw + 4} y={244} className="gl">accelerator</text> : null}
-    {avgY != null ? <><line x1={X0} x2={X0 + inc.length * bw} y1={avgY} y2={avgY} stroke={RED} strokeDasharray="5 4" opacity=".55" /><text x={X0 + inc.length * bw - 4} y={avgY - 6} className="avg" textAnchor="end">portfolio average {c.average.toFixed(1)}x</text></> : null}
-    {bars}<polyline points={pts.map(p => `${p[0]},${p[1]}`).join(" ")} fill="none" stroke={RED} strokeWidth="2.6" />
-    {pts.map(([x, y, m], i) => <g key={i}><circle cx={x} cy={y} r={5.5} fill="#fff" stroke={RED} strokeWidth={2.5} /><text x={x} y={y - 11} className="mv">{m.toFixed(1)}x</text></g>)}</svg>;
 }

@@ -156,6 +156,7 @@ export function profile(D: Data, id: string) {
       multiplier: gm?.num ?? null },
     stages, exit: exit.map(g => ({ stream: g.stream, amount: g.amount, period: g.period, donor: g.donor })),
     grants: grants.map(g => ({ period: g.period, stream: g.stream, stage: g.stage || (g.kind === "funding_stream" ? "Funding stream" : "Grant"), donor: g.donor, amount: g.amount })),
+    incomeEnabled: incCr ?? null, incomePeople: incPeople ?? null, publicFunds: pub?.num ?? null,
     funding, team, impact: { periods: prev ? [prev, latest] : latest ? [latest] : [], rows: rowsI }, readiness, readinessPeriod: readiness[0]?.period || null, awards,
     compare, completeness: { have: items.filter(i => i[1]).length, total: items.length, missing: items.filter(i => !i[1]).map(i => i[0]) }, sources
   };

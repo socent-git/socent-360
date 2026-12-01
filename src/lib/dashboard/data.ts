@@ -33,11 +33,27 @@ export interface Data {
   aliases: Map<string, string[]>;
 }
 
-let cache: Data | null = null;
+let cache: Data | null = null; let checkedAt = 0; let checking: Promise<Data | null> | null = null;
+/* Data changes only on an import, an undo or a conflict decision. Check for changes at most every 10 seconds;
+   in between, answer straight from memory. Concurrent requests share one check. */
 export async function loadData(db: Q): Promise<Data | null> {
+  if (cache && Date.now() - checkedAt < 10000) return cache;
+  if (checking) return checking;
+  checking = reload(db).finally(() => { checking = null; });
+  return checking;
+}
+export function invalidate() { checkedAt = 0; results.clear(); }
+/* finished results per page and filter combination, reused until the data changes */
+const results = new Map<string, unknown>();
+export function remember<T>(D: Data, key: string, make: () => T): T {
+  const k = `${D.version}|${key}`; if (results.has(k)) return results.get(k) as T;
+  const v = make(); if (results.size > 300) results.clear(); results.set(k, v); return v;
+}
+async function reload(db: Q): Promise<Data | null> {
   const [v] = await db.query<{ v: string; n: number }>(`select concat_ws('|', (select max(imported_at)::text from register_import), (select count(*) from register_import where undone_at is not null),
     (select max(decided_at)::text from reading), (select max(decided_at)::text from funding_transaction), (select count(*) from reading where status='active'), (select count(*) from funding_transaction where status='active')) as v,
     (select count(*)::int from register_import) as n`);
+  checkedAt = Date.now();
   if (!v || !v.n) return null;
   if (cache && cache.version === v.v) return cache;
   const [orgs, rds, grants, mems, progs, cohorts, aliases, imp] = await Promise.all([
@@ -102,7 +118,8 @@ export function inScope(o: Org, f: Filters, ignore: (keyof Filters)[] = []) {
   const on = (k: keyof Filters) => f[k] && !ignore.includes(k);
   if (on("sector") && o.sector !== f.sector) return false;
   if (on("programme") && !o.programmes.includes(f.programme!)) return false;
-  if (on("cohort") && !o.cohorts.includes(f.cohort!)) return false;
+  if (on("cohort")) { const [pg, code] = f.cohort!.includes("|") ? f.cohort!.split("|") : [null, null];
+    if (!(pg ? o.memberships.some(m => m.programme === pg && m.cohortCode === code) : o.cohorts.includes(f.cohort!))) return false; }
   if (on("state") && !o.states.includes(f.state!)) return false;
   if (on("org") && o.id !== f.org) return false;
   return true;
@@ -120,5 +137,8 @@ export const sum = (xs: (number | null | undefined)[]) => xs.reduce<number>((t, 
 export function options(D: Data) {
   const states = [...new Set(D.orgs.flatMap(o => o.states))].map(c => ({ value: c, label: STATE_NAMES[c] || c })).sort((a, b) => a.label.localeCompare(b.label));
   return { sector: SECTORS.map(s => ({ value: s.id, label: s.name })), programme: D.programmes.map(p => ({ value: p.id, label: p.name })),
-    cohort: D.cohorts.map(c => ({ value: c.id, label: (c.programme === "pragati" ? "Pragati " : "") + c.code, programme: c.programme })), state: states, org: D.orgs.map(o => ({ value: o.id, label: o.name })) };
+    cohort: (() => { const seen = new Map<string, { value: string; label: string; programme: string; sort: number }>();
+      for (const o of D.orgs) for (const m of o.memberships) { if (!m.cohortCode) continue; const v = `${m.programme}|${m.cohortCode}`;
+        if (!seen.has(v)) seen.set(v, { value: v, label: `${D.programmes.find(p => p.id === m.programme)?.name || m.programme} · ${m.cohortCode}`, programme: m.programme, sort: D.cohorts.find(c => c.programme === m.programme && c.code === m.cohortCode)?.sort ?? 999 }); }
+      return [...seen.values()].sort((a, b) => a.programme.localeCompare(b.programme) || a.sort - b.sort || a.label.localeCompare(b.label)).map(({ sort, ...x }) => x); })(), state: states, org: D.orgs.map(o => ({ value: o.id, label: o.name })) };
 }

@@ -12,7 +12,8 @@ for (const c of reg.checks) console.log(`${c.pass ? "PASS" : c.blocking ? "FAIL"
 for (const w of warnings) console.log("note:", w);
 if (!reg.ok) { console.error("Not imported: a check failed."); process.exit(1); }
 const sql = postgres(url, { prepare: false, ssl: url.includes("localhost") ? false : "require" });
-const db = { query: async (t: string, p: unknown[] = []) => (await sql.unsafe(t, p as any[])) as any[], tx: async (fn: any) => sql.begin(async (t: any) => fn({ query: async (q: string, p: unknown[] = []) => (await t.unsafe(q, p as any[])) as any[] })) } as any;
+const fix = (q: string) => q.replace(/\$(\d+)::jsonb/g, "$$$1::text::jsonb");
+const db = { query: async (t: string, p: unknown[] = []) => (await sql.unsafe(fix(t), p as any[])) as any[], tx: async (fn: any) => sql.begin(async (t: any) => fn({ query: async (q: string, p: unknown[] = []) => (await t.unsafe(fix(q), p as any[])) as any[] })) } as any;
 const { summary } = await importWorkbook(db, buf, path.basename(file), null);
 console.log("Imported:", JSON.stringify(summary, null, 2));
 await sql.end();

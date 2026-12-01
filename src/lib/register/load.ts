@@ -113,17 +113,19 @@ async function addWithHistory(q: Q, table: "reading" | "funding_transaction", it
 /* the organisation row shows the newest identity values (history stays in reading) */
 export async function refreshIdentity(q: Q) {
   await q.query(`
-    with a as (select org_id, measure, value_text from reading where status = 'active' and measure like 'attr:%' and org_id is not null)
+    with a0 as (select org_id, measure, value_text, row_number() over (partition by org_id, measure order by (source like 'Confirmed by the%') desc, recorded_at desc) as k
+                from reading where status = 'active' and measure like 'attr:%' and org_id is not null),
+         a as (select org_id, measure, nullif(value_text, '__not_recorded__') as value_text from a0 where k = 1)
     update organisation o set
-      legal_name = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:legal_name' limit 1), o.legal_name),
-      website = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:website' limit 1), o.website),
+      legal_name = case when exists (select 1 from a where a.org_id = o.id and measure = 'attr:legal_name') then (select value_text from a where a.org_id = o.id and measure = 'attr:legal_name' limit 1) else o.legal_name end,
+      website = case when exists (select 1 from a where a.org_id = o.id and measure = 'attr:website') then (select value_text from a where a.org_id = o.id and measure = 'attr:website' limit 1) else o.website end,
       description = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:description_2026' and value_text is not null limit 1), (select value_text from a where a.org_id = o.id and measure = 'attr:description' limit 1), o.description),
       mission = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:mission' limit 1), o.mission),
       founders = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:founders' limit 1), o.founders),
       founder_gender = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:founder_gender' limit 1), o.founder_gender),
-      year_founded = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:year_founded' limit 1), o.year_founded),
-      year_incorporated = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:year_incorporated' limit 1), o.year_incorporated),
-      headquarters_text = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:headquarters' limit 1), o.headquarters_text),
+      year_founded = case when exists (select 1 from a where a.org_id = o.id and measure = 'attr:year_founded') then (select value_text from a where a.org_id = o.id and measure = 'attr:year_founded' limit 1) else o.year_founded end,
+      year_incorporated = case when exists (select 1 from a where a.org_id = o.id and measure = 'attr:year_incorporated') then (select value_text from a where a.org_id = o.id and measure = 'attr:year_incorporated' limit 1) else o.year_incorporated end,
+      headquarters_text = case when exists (select 1 from a where a.org_id = o.id and measure = 'attr:headquarters') then (select value_text from a where a.org_id = o.id and measure = 'attr:headquarters' limit 1) else o.headquarters_text end,
       operating_text = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:operating_text' limit 1), o.operating_text),
       catalysts_page = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:catalysts_page' limit 1), o.catalysts_page),
       thematic_provenance = coalesce((select value_text from a where a.org_id = o.id and measure = 'attr:sector_provenance' limit 1), o.thematic_provenance),

@@ -1,4 +1,5 @@
 import { handle } from "@/lib/api";
+import { invalidate } from "@/lib/dashboard/data";
 import { requireRole, HttpError } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { prepare, importWorkbook } from "@/lib/register/import";
@@ -15,6 +16,6 @@ export const POST = handle(async (req: Request) => {
   const dry = new URL(req.url).searchParams.get("dryRun") === "1";
   if (dry) { const { reg, ex, warnings } = prepare(buf, file.name); return { dryRun: true, ok: reg.ok, checks: reg.checks, counts: { organisations: reg.orgs.length, grants: reg.txns.length, memberships: reg.memberships.length, readings: ex.readings.length }, warnings }; }
   const db = await getDb();
-  const { reg, summary, warnings } = await importWorkbook(db, buf, file.name, s.userId);
+  const { reg, summary, warnings } = await importWorkbook(db, buf, file.name, s.userId); invalidate();
   return { ok: true, checks: reg.checks, summary, warnings };
 });

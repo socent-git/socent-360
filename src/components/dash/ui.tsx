@@ -10,6 +10,7 @@ export const SC2 = ["#eceeee", "#d3d7d7", "#b4babb", "#939a9b", "#6e7475", "#4e5
 export type Tip = { definition: string; source: string; period: string; coverage: string };
 
 /* ---------- formatting ---------- */
+export const plural = (n: number, word: string) => `${Math.round(n).toLocaleString("en-IN")} ${word}${Math.round(n) === 1 ? "" : "s"}`;
 /* round half up on the decimal value (₹3.105 Cr shows as ₹3.11 Cr, not ₹3.10 Cr) */
 export const rnd = (v: number, d: number) => { const k = Math.pow(10, d); return Math.round(v * k + Math.sign(v) * 1e-6) / k; };
 export const cr = (inr: number | null | undefined, d = 2) => (inr == null ? "—" : `₹${rnd(inr / 1e7, d).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })} Cr`);
@@ -97,7 +98,7 @@ export type Filters = { sector?: string; programme?: string; cohort?: string; st
 export type Options = { sector: { value: string; label: string }[]; programme: { value: string; label: string }[]; cohort: { value: string; label: string; programme: string }[]; state: { value: string; label: string }[]; org: { value: string; label: string }[] };
 export function SectorTabs({ options, value, onChange }: { options?: Options; value?: string; onChange: (v?: string) => void }) {
   const sectors = SECTOR_ORDER.map(id => options?.sector.find(s => s.value === id)).filter(Boolean) as { value: string; label: string }[];
-  return <div className="sect" role="tablist" aria-label="Sector"><span className="lab">SECTOR</span>
+  return <div className="sect" role="tablist" aria-label="Sector"><span className="lab">sector</span>
     <button type="button" className={`all${!value ? " on" : ""}`} onClick={() => onChange(undefined)}>All sectors</button>
     {sectors.map(s => <button type="button" key={s.value} className={value === s.value ? "on" : ""} onClick={() => onChange(s.value)} aria-pressed={value === s.value}><i style={{ background: SECTOR_COL[s.value] }} />{s.label}</button>)}</div>;
 }
@@ -112,20 +113,23 @@ export function FilterBar({ options, f, set, extra, hide = [] }: { options?: Opt
   </div>;
 }
 /* filters live in the address, so a view can be bookmarked or shared */
-export function useFilters(): [Filters, (k: keyof Filters, v?: string) => void] {
+export function useFilters(initial?: Filters): [Filters, (k: keyof Filters, v?: string) => void] {
   const read = () => { if (typeof window === "undefined") return {}; const p = new URLSearchParams(window.location.search); const f: Filters = {}; for (const k of ["sector", "programme", "cohort", "state", "org"] as const) { const v = p.get(k); if (v) f[k] = v; } return f; };
-  const [f, setF] = useState<Filters>({});
-  useEffect(() => { setF(read()); const h = () => setF(read()); window.addEventListener("popstate", h); return () => window.removeEventListener("popstate", h); }, []);
+  const [f, setF] = useState<Filters>(initial || {});
+  useEffect(() => { if (!initial) setF(read()); const h = () => setF(read()); window.addEventListener("popstate", h); return () => window.removeEventListener("popstate", h); }, []);
   const set = useCallback((k: keyof Filters, v?: string) => {
     setF(prev => { const next = { ...prev, [k]: v }; if (k === "programme" && v !== prev.programme) next.cohort = undefined; if (!v) delete next[k];
       const p = new URLSearchParams(); for (const [a, b] of Object.entries(next)) if (b) p.set(a, b); window.history.pushState(null, "", `${window.location.pathname}${p.toString() ? "?" + p : ""}`); return next; });
   }, []);
   return [f, set];
 }
-export function useData<T>(url: string, body: unknown) {
-  const [d, setD] = useState<T | null>(null); const [err, setErr] = useState<string | null>(null); const [loading, setLoading] = useState(true);
-  const key = JSON.stringify(body); const [attempt, setAttempt] = useState(0);
-  useEffect(() => { let live = true; setLoading(true); setErr(null);
+/* The server sends the first page's numbers with the page itself; later filter changes fetch only what changed. */
+export function useData<T>(url: string, body: unknown, initial?: { key: string; data: T } | null) {
+  const key = JSON.stringify(body);
+  const [d, setD] = useState<T | null>(initial && initial.key === key ? initial.data : null); const [err, setErr] = useState<string | null>(null); const [loading, setLoading] = useState(!(initial && initial.key === key));
+  const [attempt, setAttempt] = useState(0); const first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; if (initial && initial.key === key && attempt === 0) return; }
+    let live = true; setLoading(true); setErr(null);
     /* never spin forever: give up after 40 seconds and say why */
     const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 40000);
     fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: key, signal: ctl.signal })
@@ -151,6 +155,9 @@ export function Drill({ req, f, onClose }: { req: DrillReq; f: Filters; onClose:
     <ul>{(d?.orgs || []).map(o => <li key={o.id || o.name}>{o.id ? <a href={`/organisations/${o.id}`}>{o.name}</a> : <b>{o.name}</b>}<span>{o.sector}{o.detail ? ` · ${o.detail}` : ""}</span></li>)}</ul></aside></>;
 }
 
+export function Skeleton() {
+  return <div className="dash" aria-busy="true" aria-label="Loading the latest numbers"><div className="skel-band" /><div className="skel">{Array.from({ length: 10 }, (_, i) => <div key={i} />)}<div className="wide" /></div></div>;
+}
 export function LoadError({ err, retry }: { err: string; retry: () => void }) {
   return <div className="dash"><div className="errbox"><b>{err}</b><p style={{ margin: "8px 0 12px", color: "#4e5557" }}>Try again. If it keeps happening, an Admin can open <a href="/api/health" target="_blank" rel="noreferrer">/api/health</a> to see which step is slow.</p>
     <button type="button" onClick={retry} style={{ background: "#b21010", color: "#fff", border: 0, padding: "8px 16px", fontWeight: 700 }}>Try again</button></div></div>;
@@ -159,3 +166,28 @@ export function Live({ at }: { at?: string | null }) {
   const t = at ? new Date(at) : null;
   return <span className="live"><i className="dot" />Live · updates with every new submission{t ? ` · last data ${t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}, ${t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : ""}</span>;
 }
+
+/* ---------- style C: small red line icons beside each card label, picked from the label's words ---------- */
+const ICONS: [RegExp, string][] = [
+  [/survival|operating|status/, '<path d="M20 6 9 17l-5-5"/>'],
+  [/founder|women|led/, '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 11a3 3 0 1 0 0-6M21 20c0-2-1-4-4-5"/>'],
+  [/employee|team|staff/, '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>'],
+  [/multiplier|grown|growth/, '<path d="M4 18 10 12l4 4 6-8M14 8h6v6"/>'],
+  [/award|recognition/, '<circle cx="12" cy="9" r="5"/><path d="M8.5 13 7 21l5-3 5 3-1.5-8"/>'],
+  [/cheque/, '<rect x="3" y="6" width="18" height="12"/><path d="M3 10h18"/>'],
+  [/capital|funds|raised|income|disbursed|money/, '<path d="M6 4h12M6 9h12M6 4c5 0 7 2 7 5s-3 5-7 5l8 6"/>'],
+  [/student|school|teacher|education/, '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>'],
+  [/health|patient/, '<path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>'],
+  [/disabilit|access/, '<circle cx="12" cy="4" r="2"/><path d="M12 7v6h5l2 5M12 10H8M9 21a5 5 0 1 1 5-7"/>'],
+  [/justice|court/, '<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0zM8 21h8"/>'],
+  [/skill|livelihood/, '<path d="M14 7l3-3 3 3-3 3M17 4v6M4 20l9-9"/>'],
+  [/state|where|geograph/, '<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>'],
+  [/participant|reach|people/, '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'],
+  [/organisation|sector|programme/, '<path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/>'],
+  [/readiness/, '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>']
+];
+export function Lbl({ t }: { t: string }) {
+  const p = ICONS.find(([re]) => re.test(t.toLowerCase()))?.[1] || ICONS[ICONS.length - 2][1];
+  return <div className="k kc"><span className="ic"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: p }} /></span><span>{t}</span></div>;
+}
+export const Pill = ({ children }: { children: React.ReactNode }) => <span className="pill">{children}</span>;

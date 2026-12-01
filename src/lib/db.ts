@@ -15,7 +15,14 @@ export async function getDb(): Promise<Db> {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set. See README.");
     const postgres = (await import("postgres")).default;
-    const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 20, connect_timeout: 15, ssl: url.includes("localhost") ? false : "require" });
+    /* Serverless functions are frozen between visits, so idle-connection timers cannot run. After an idle gap the
+       pooler has already closed our sockets, and reusing one hangs until the function times out (the 504s after
+       a few idle minutes). So: start a fresh client after any idle gap, give every query a time limit, and on a
+       stalled or dropped connection rebuild the client and try once more. */
+    const make = () => postgres(url, { prepare: false, max: 4, idle_timeout: 10, max_lifetime: 60 * 5, connect_timeout: 8, ssl: url.includes("localhost") ? false : "require" });
+    let sql = make(); let lastUsed = Date.now();
+    const reset = () => { const old = sql; sql = make(); old.end({ timeout: 0 }).catch(() => {}); };
+    const fresh = () => { if (Date.now() - lastUsed > 8000) reset(); lastUsed = Date.now(); };
     /* JSON parameters travel base64-encoded and are decoded by Postgres itself, so the driver can never
        re-encode them ("cannot call jsonb_to_recordset on a non-array"). */
     const prep = (text: string, params: unknown[]) => {
@@ -29,9 +36,20 @@ export async function getDb(): Promise<Db> {
       return [q, p] as const;
     };
     const run = (x: any, text: string, params: unknown[]) => { const [q, p] = prep(text, params); return x.unsafe(q, p as any[]); };
+    const LIMIT = 15000;
+    const withLimit = <T,>(work: Promise<T>) => new Promise<T>((ok, fail) => {
+      const t = setTimeout(() => fail(Object.assign(new Error("The database did not answer in time."), { code: "SOCENT_TIMEOUT" })), LIMIT);
+      work.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); fail(e); });
+    });
+    const retryable = (e: any) => e?.code === "SOCENT_TIMEOUT" || /CONNECTION_(CLOSED|ENDED|DESTROYED)|ECONNRESET|EPIPE|ETIMEDOUT|terminat/i.test(`${e?.code} ${e?.message}`);
     prod = {
-      query: async (text, params = []) => (await run(sql, text, params)) as any[],
-      tx: async fn => (await sql.begin(async t => fn({ query: async (text, params = []) => (await run(t, text, params)) as any[] }))) as any
+      query: async (text, params = []) => {
+        fresh();
+        try { return (await withLimit(run(sql, text, params))) as any[]; }
+        catch (e) { if (!retryable(e)) throw e; reset(); lastUsed = Date.now(); return (await withLimit(run(sql, text, params))) as any[]; }
+      },
+      /* imports run in one transaction and can take longer, so they get a fresh client but no per-query limit */
+      tx: async fn => { fresh(); const r = await sql.begin(async t => fn({ query: async (text, params = []) => (await run(t, text, params)) as any[] })); lastUsed = Date.now(); return r as any; }
     };
   }
   return prod;

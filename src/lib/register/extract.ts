@@ -43,7 +43,7 @@ export function makeMatcher(orgs: RegOrg[], aliases: Alias[]) {
   };
 }
 
-export interface Corrections { source: string; aliases: { org: string; alias: string }[]; founder_identity: { org_name: string; trans_founders?: number; lgbtqia_founders?: number }[]; public_funds_not_in_book_total: { name: string; reason: string }[] }
+export interface Corrections { identity?: { org: string; set?: Record<string, string>; clear?: string[]; sources?: Record<string, string> }[]; source: string; aliases: { org: string; alias: string }[]; founder_identity: { org_name: string; trans_founders?: number; lgbtqia_founders?: number }[]; public_funds_not_in_book_total: { name: string; reason: string }[] }
 
 export function extract(wb: XLSX.WorkBook, orgs: RegOrg[], corrections: Corrections | null) {
   const out: Reading[] = []; const warnings: string[] = []; const aliases: Alias[] = [];
@@ -262,8 +262,14 @@ export function extract(wb: XLSX.WorkBook, orgs: RegOrg[], corrections: Correcti
     if (f.lgbtqia_founders != null) R({ org: code, measure: "lgbtqia_founders", num: f.lgbtqia_founders, period: "confirmed", source: corrections!.source });
   }
 
+  /* team corrections to identity details: always shown in preference to the workbook (the workbook's value stays in the history) */
+  const fixed = new Set<string>();
+  for (const c of corrections?.identity || []) {
+    for (const [k, v] of Object.entries(c.set || {})) { R({ org: c.org, measure: `attr:${k}`, text: v, source: corrections!.source, kind: "attr", extra: { why: c.sources?.[k] || null } }); fixed.add(`${c.org}|${k}`); }
+    for (const k of c.clear || []) { R({ org: c.org, measure: `attr:${k}`, text: "__not_recorded__", source: corrections!.source, kind: "attr", extra: { cleared: true } }); fixed.add(`${c.org}|${k}`); }
+  }
   /* headquarters as a state, for the head-office map */
-  for (const o of orgs) { const g = parseOperatingGeography(o.headquarters || ""); if (g.states[0]) R({ org: o.code, measure: "attr:hq_state", text: g.states[0], source: "ORGANISATION DIRECTORY · Headquarters", kind: "attr" }); }
+  for (const o of orgs) { if (fixed.has(`${o.code}|hq_state`)) continue; const g = parseOperatingGeography(o.headquarters || ""); if (g.states[0]) R({ org: o.code, measure: "attr:hq_state", text: g.states[0], source: "ORGANISATION DIRECTORY · Headquarters", kind: "attr" }); }
   void byCode;
   return { readings: out, aliases, warnings };
 }

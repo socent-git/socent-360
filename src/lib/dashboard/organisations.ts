@@ -16,13 +16,17 @@ export function linkedPairs(o: Org) {
   return out;
 }
 export const unitChecks = (o: Org) => ((LINKS as any).unit_checks as { org: string; label: string; note: string }[]).filter(u => u.org === o.code);
+/* a year typed into Excel as a date arrives as a day count (40448 = 2010); show the year */
+export const asYear = (v: string | null | undefined) => { if (!v) return null; const s = String(v).trim(); const n = Number(s);
+  if (/^\d{5}(\.\d+)?$/.test(s) && n > 20000 && n < 60000) return String(new Date(Date.UTC(1899, 11, 30) + n * 864e5).getUTCFullYear());
+  const y = s.match(/\b(19|20)\d{2}\b/); return y ? y[0] : s; };
 const STATUS = (b: string | null) => (!b ? "unknown" : /closed/i.test(b) ? "closed" : /did not/i.test(b) ? "nodata" : "operating");
 
 export function listOrganisations(D: Data, f: Filters) {
   return { rows: scope(D, f).map(o => {
     const raised = first(o, "funds_raised_fy");
     const about = (o.attr.description_2026 || o.attr.description || o.attr.mission || "").replace(/\s+/g, " ").trim();
-    return { id: o.id, code: o.code, name: o.name, legal: o.legal && o.legal !== o.name ? o.legal : null, year: o.yearFounded, sector: o.sector, sectorName: o.sectorName,
+    return { id: o.id, code: o.code, name: o.name, legal: o.legal && o.legal !== o.name ? o.legal : null, year: asYear(o.yearFounded), hqState: o.hqState ? STATE_NAMES[o.hqState] || o.hqState : null, sector: o.sector, sectorName: o.sectorName,
       about, hq: o.hq, states: o.states.map(s => STATE_NAMES[s] || s), pan: o.panIndia, intl: (o.attr.operating_text || "").match(/\b(Kyrgyzstan|Kenya|Ethiopia|South Africa|Indonesia|Bangladesh|Nepal|Uganda|Nigeria|United States|Ghana|Sri Lanka)\b/g) || [],
       raised: raised?.num ?? null, raisedPeriod: raised?.period ?? null, status: STATUS(o.bookStatus), programmes: o.programmes, aliases: D.aliases.get(o.id) || [] };
   }), options: options(D), total: D.orgs.length, importedAt: D.importedAt };
@@ -71,7 +75,7 @@ export function profile(D: Data, id: string) {
   const fy = first(o, "funds_raised_fy"); if (fy) pts.push({ label: "FY 2025-26", sub: "raised, Jul 2026", value: fy.num || 0, source: fy.source });
   const yr = (s: string) => { const m = s.match(/(\d{2,4})/); if (!m) return 9999; const y = Number(m[1]); return y < 100 ? 2000 + y : y; };
   const order = (p: typeof pts[number]) => (p.label === "FY 2025-26" ? 2026.5 : p.label.startsWith("Apr 2025") ? 2025.3 : yr(p.label) + (/start/.test(p.sub) ? 0 : 0.5));
-  const funding = pts.filter((p, i, a) => a.findIndex(q => q.label === p.label && Math.abs(q.value - p.value) < 1e-6) === i).sort((a, b) => order(a) - order(b));
+  const funding = pts.filter(p => p.value > 0).filter((p, i, a) => a.findIndex(q => q.label === p.label && Math.abs(q.value - p.value) < 1e-6) === i).sort((a, b) => order(a) - order(b));
   /* team size over time */
   const team = [...new Set([...all(o, "ft_employees"), ...all(o, "pt_employees")].map(r => r.period || ""))].map(p => ({ period: p, ft: all(o, "ft_employees").find(r => r.period === p)?.num ?? null, pt: all(o, "pt_employees").find(r => r.period === p)?.num ?? null }));
   /* how impact has grown: every measure at every reading */
@@ -138,7 +142,7 @@ export function profile(D: Data, id: string) {
     id: o.id, code: o.code, name: o.name, legal: o.attr.legal_name || o.legal, aliases: D.aliases.get(o.id) || [], sector: o.sector, sectorName: o.sectorName,
     status: STATUS(o.bookStatus), bookStatus: o.bookStatus, statusReview: all(o, "book_status_review").map(r => r.text),
     womenLed: /women/i.test(o.attr.founder_gender || "") || (f?.women || 0) > 0, page: o.attr.catalysts_page || null,
-    yearFounded: o.yearFounded, yearIncorporated: o.attr.year_incorporated || o.yearIncorporated, hq: o.hq, hqState: o.hqState,
+    yearFounded: asYear(o.yearFounded), yearIncorporated: asYear(o.attr.year_incorporated || o.yearIncorporated), hq: o.hq, hqState: o.hqState,
     states: o.states.map(s => ({ code: s, name: STATE_NAMES[s] || s })), pan: o.panIndia, operatingText: o.attr.operating_text || null,
     website: o.attr.website_url || o.attr.website || null, orgLinkedin: o.attr.org_linkedin || null,
     about: { description: (o.attr.description_2026 || o.attr.description || "").replace(/\s+/g, " ").trim() || null, earlier: o.attr.description_2026 && o.attr.description ? o.attr.description.replace(/\s+/g, " ").trim() : null,

@@ -67,7 +67,8 @@ export function computeOverview(D: Data, f: Filters) {
   const fTot = sum(fd.map(x => x.f.total)), fWomen = sum(fd.map(x => x.f.women)), fTrans = sum(fd.map(x => x.f.trans)), fLgbt = sum(fd.map(x => x.f.lgbt));
   const overlap = sum(fd.map(x => (val(x.o, "trans_founders") ? Math.min(val(x.o, "trans_founders")!, x.f.women) : 0)));
   const womenOnly = fWomen - overlap;
-  const foundersOut = { total: fTot, women: fWomen, womenPct: fTot ? fWomen / fTot : null, trans: fTrans, lgbtqia: fLgbt, lgbtqiaOrgs: fd.filter(x => x.f.lgbt > 0).length, orgs: fd.length,
+  const gk = orgs.filter(o => o.attr.founder_gender); const womenLed = gk.filter(o => /women/i.test(o.attr.founder_gender || "")).length;
+  const foundersOut = { womenLed, genderKnown: gk.length, total: fTot, women: fWomen, womenPct: fTot ? fWomen / fTot : null, trans: fTrans, lgbtqia: fLgbt, lgbtqiaOrgs: fd.filter(x => x.f.lgbt > 0).length, orgs: fd.length,
     bar: { women: womenOnly, trans: fTrans, men: Math.max(0, fTot - womenOnly - fTrans) },
     tip: { definition: "Founders of organisations with founder records. LGBTQIA+ only where founders self-identify; shown as counts, never names.", source: "Programme records and team confirmations", period: "As recorded", coverage: `${fd.length} organisations with founder records` } as Tip };
 
@@ -148,6 +149,7 @@ export function drill(D: Data, f: Filters, kind: string, key: string) {
   const g = (o: Org) => grantsIn(D, f, [o]);
   if (kind === "sector") { orgs = scope(D, { ...f, sector: key }); title = SECTOR_NAME[key] || key; }
   else if (kind === "state") { orgs = scope(D, { ...f, state: key }); title = `Working in ${STATE_NAMES[key] || key}`; }
+  else if (kind === "statesector") { const [st, sec] = key.split("|"); orgs = scope(D, { ...f, state: st, sector: sec }); title = `${SECTOR_NAME[sec] || sec} · working in ${STATE_NAMES[st] || st}`; }
   else if (kind === "hq") { orgs = orgs.filter(o => o.hqState === key); title = `Headquartered in ${STATE_NAMES[key] || key}`; }
   else if (kind === "programme") { orgs = orgs.filter(o => o.programmes.includes(key)); title = D.programmes.find(p => p.id === key)?.name || key; }
   else if (kind === "stage") { const [p, s] = key.split("|"); orgs = orgs.filter(o => g(o).some(x => x.programme === p && (s === "Grant" || x.stage === s))); title = `Funded at ${p === "incubator" ? "the Incubator" : (p === "pragati" ? "Pragati " : "Accelerator ") + s}`; }

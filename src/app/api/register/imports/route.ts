@@ -1,4 +1,5 @@
 import { handle } from "@/lib/api";
+import { invalidate } from "@/lib/dashboard/data";
 import { requireRole, HttpError } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { undoImport } from "@/lib/register/load";
@@ -12,5 +13,5 @@ export const POST = handle(async (req: Request) => {
   const s = await requireRole("admin");
   const b = await req.json().catch(() => ({}));
   if (b.action !== "undo" || !/^[0-9a-f-]{36}$/i.test(b.id || "")) throw new HttpError(400, "Say which import to undo.");
-  return undoImport(await getDb(), b.id, s.userId);
+  const r = await undoImport(await getDb(), b.id, s.userId); invalidate(); return r;
 });

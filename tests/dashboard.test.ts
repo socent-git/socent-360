@@ -6,7 +6,7 @@ import * as XLSX from "xlsx";
 import { makePgliteDb } from "../src/lib/demo-db";
 import { importWorkbook, prepare } from "../src/lib/register/import";
 import { loadRegister, undoImport, listConflicts, resolveConflict } from "../src/lib/register/load";
-import { loadData, Data } from "../src/lib/dashboard/data";
+import { loadData, invalidate, Data } from "../src/lib/dashboard/data";
 import { computeOverview } from "../src/lib/dashboard/overview";
 import { computeImpact } from "../src/lib/dashboard/impact";
 import { listOrganisations, profile } from "../src/lib/dashboard/organisations";
@@ -16,7 +16,7 @@ const FILE = process.env.REGISTER_XLSX || "";
 const have = !!FILE && fs.existsSync(FILE);
 const Cr = (inr: number) => Math.round(inr / 1e5) / 100;
 let db: Awaited<ReturnType<typeof makePgliteDb>>; let D: Data; let firstImport: string;
-beforeAll(async () => { if (!have) return; db = await makePgliteDb(); const r = await importWorkbook(db, fs.readFileSync(FILE), "register.xlsx", null); firstImport = r.summary.importId; D = (await loadData(db))!; }, 120000);
+beforeAll(async () => { if (!have) return; db = await makePgliteDb(); const r = await importWorkbook(db, fs.readFileSync(FILE), "register.xlsx", null); firstImport = r.summary.importId; D = (invalidate(), (await loadData(db))!); }, 120000);
 
 describe.skipIf(!have)("import", () => {
   it("passes every control check", () => { const { reg } = prepare(fs.readFileSync(FILE), "r.xlsx"); expect(reg.ok).toBe(true); expect(reg.orgs.length).toBe(153); });
@@ -118,19 +118,19 @@ describe.skipIf(!have)("history is never overwritten", () => {
     const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
     const r = await importWorkbook(db, buf, "corrected.xlsx", null);
     expect(r.summary.readings.conflicts).toBe(1); expect(r.summary.readings.added).toBe(0);
-    let d = (await loadData(db))!; const rw = d.orgs.find(x => x.code === "ORG-018")!; expect((profile(d, rw.id) as any).headline.ft).toBe(78);
+    let d = (invalidate(), (await loadData(db))!); const rw = d.orgs.find(x => x.code === "ORG-018")!; expect((profile(d, rw.id) as any).headline.ft).toBe(78);
     const c = (await listConflicts(db)).find((x: any) => x.measure === "ft_employees"); expect(c.current_num).toBe(78); expect(c.new_num).toBe(85);
     await resolveConflict(db, "reading", c.id, "use_new", null);
-    d = (await loadData(db))!; expect((profile(d, rw.id) as any).headline.ft).toBe(85);
+    d = (invalidate(), (await loadData(db))!); expect((profile(d, rw.id) as any).headline.ft).toBe(85);
     const [old] = await db.query<any>(`select status from reading where org_id = $1::uuid and measure='ft_employees' and value_num = 78`, [rw.id]); expect(old.status).toBe("replaced");
     await undoImport(db, r.summary.importId, null);
-    d = (await loadData(db))!; expect((profile(d, rw.id) as any).headline.ft).toBe(78);
+    d = (invalidate(), (await loadData(db))!); expect((profile(d, rw.id) as any).headline.ft).toBe(78);
   });
   it("a new period adds a reading beside the old one", async () => {
     const { reg } = prepare(fs.readFileSync(FILE), "r.xlsx");
     const s = await loadRegister(db, reg, { readings: [{ org: "ORG-018", measure: "ft_employees", num: 96, period: "30 Nov 2026", asOf: "2026-11-30", source: "Catalysts for Change submission (December 2026)" }], aliases: [] }, { fileName: "december.xlsx", userId: null });
     expect(s.readings.added).toBe(1);
-    const d = (await loadData(db))!; const p: any = profile(d, d.orgs.find(x => x.code === "ORG-018")!.id);
+    const d = (invalidate(), (await loadData(db))!); const p: any = profile(d, d.orgs.find(x => x.code === "ORG-018")!.id);
     expect(p.team.map((t: any) => t.ft).sort()).toEqual([78, 96]);
     await undoImport(db, s.importId, null);
   });
@@ -156,5 +156,13 @@ describe.skipIf(!have)("what each role sees", () => {
     expect(v.founders.emails).toEqual([]); expect(v.founders.phones).toEqual([]); expect(v.grants).toEqual([]); expect(v.headline).toEqual({});
     const i: any = viewerImpact(computeImpact(D, {})); expect(i.reach.every((x: any) => x.value == null)).toBe(true); expect(i.income.top).toEqual([]);
     expect(viewerRows(listOrganisations(D, {}).rows).every(r => r.raised == null)).toBe(true);
+  });
+});
+
+describe.skipIf(!have)("speed", () => {
+  it("answers from memory between checks and reuses finished results", async () => {
+    invalidate(); const D1 = (await loadData(db))!;
+    const t0 = performance.now(); const D2 = (await loadData(db))!; const ms = performance.now() - t0;
+    expect(D2).toBe(D1); expect(ms).toBeLessThan(5);
   });
 });

@@ -49,7 +49,7 @@ describe.skipIf(!have)("overview (approved image)", () => {
     expect(r.awards.total).toBe(450); expect(r.awards.bookTotal).toBe(454); expect(r.awards.orgs).toBe(96);
     expect(r.journey.map(j => [j.orgs, Cr(j.amount)])).toEqual([[126, 18.16], [35, 17.28], [17, 13.13], [14, 14.44], [3, 6]]);
     expect(r.journey.map(j => j.link)).toEqual([null, 23, 17, 12, 3]);
-    expect(r.maps.work.length).toBe(31); expect(r.maps.pan.length).toBe(6); expect(r.maps.hqRecorded).toBe(129); expect(Math.round(r.maps.top3Share! * 100)).toBe(66);
+    expect(r.maps.work.length).toBe(31); expect(r.maps.pan.length).toBe(6); expect(r.maps.hqRecorded).toBe(130); // + Project EduAccess: registered office in New Delhi (signed MoU, data audit 11 Dec 2026) expect(Math.round(r.maps.top3Share! * 100)).toBe(66);
     expect(r.sectors.map(s => s.n)).toEqual([40, 13, 10, 32, 12, 20, 26]); // AVA Creations is Employment, not Education
     expect(r.donors[0].donor).toBe("Meta"); expect(Cr(r.donors[0].value)).toBe(37.59); expect(Math.round(r.topDonorShare! * 100)).toBe(46);
   });
@@ -165,4 +165,40 @@ describe.skipIf(!have)("speed", () => {
     const t0 = performance.now(); const D2 = (await loadData(db))!; const ms = performance.now() - t0;
     expect(D2).toBe(D1); expect(ms).toBeLessThan(5);
   });
+});
+
+describe.skipIf(!have)("11 Dec 2026 feedback and data audit", () => {
+  it("catalytic capital is the headline: ₹136.05 Cr, 68 receipts, five points to confirm", () => {
+    const r = computeOverview(D, {});
+    expect(Cr(r.catalytic.total)).toBe(136.05); expect(r.catalytic.rows).toBe(68); expect(r.catalytic.open.length).toBe(5);
+    expect(Cr(r.catalytic.altTotal)).toBe(123.14); // on the TNF rows' other column
+    expect(Math.round(r.catalytic.usd / 1e4) / 100).toBe(14.7); // US$ at ₹92.554 (RBI reference rate, 8 Dec 2026)
+    expect(Cr(computeOverview(D, { sector: "health_wellbeing" }).catalytic.total)).toBe(136.05); // a portfolio total: filters don't change it
+    expect((r as any).firstCheque).toBeUndefined(); // parked at the team's request
+  });
+  it("every cohort is a row with the register's dates; the multiplier is labelled by cohort name", () => {
+    const r = computeOverview(D, {});
+    const n1 = r.cohortTable.find(c => c.key === "incubator|N/1")!; expect([n1.name, n1.start, n1.end, n1.orgs]).toEqual(["Incubator cohort 1", "May 2019", "Jul 2019", 9]);
+    expect(r.cohortTable.find(c => c.key === "incubator|N/12")!.linked).toBe(false);
+    expect(r.cohorts.incubator.find(c => c.cohort === "N/8")!.name).toBe("cohort 4");
+  });
+  it("document-proven corrections are applied; other findings wait for an Admin", async () => {
+    const o = (c: string) => D.orgs.find(x => x.code === c)!;
+    expect(o("ORG-119").yearFounded).toBe("2024");
+    expect([o("ORG-126").hq, o("ORG-126").hqState]).toEqual(["Raj Nagar-II, New Delhi", "DL"]);
+    expect([o("ORG-125").name, o("ORG-125").legal, o("ORG-125").hq]).toEqual(["Samavesh Action for Impact", "Action for Impact Foundation", "Pune, Maharashtra"]);
+    expect([o("ORG-122").legal, o("ORG-122").attr.founders, o("ORG-122").attr.website]).toEqual(["CFCL Foundation", "Mohammad Shoeb Sayed, Ankita Pandey, Aarshiya Das, Hasnain Naqvi", undefined]);
+    expect(o("ORG-047").hq).toBe("Delhi"); expect(o("ORG-047").issues.some(i => i.field === "headquarters" && i.pending && i.proposed === "Odisha")).toBe(true);
+    const c = await listConflicts(db); expect(c.filter((x: any) => String(x.measure).startsWith("review:")).length).toBe(44);
+    expect(o("ORG-097").attr.website).toBeUndefined(); // "-" is not a link
+  });
+  it("one sector each, with see-also; participant groups only from book text; funder and group filters", () => {
+    const r = computeOverview(D, {});
+    expect(r.sectors.reduce((t, s) => t + s.n, 0)).toBe(153); expect(r.sectorsMeta.provisional).toBe(67);
+    const akam = D.orgs.find(x => x.code === "ORG-118")!; expect(akam.groups.map(g => g.id)).toContain("trans"); expect(akam.groups[0].evidence.length).toBeGreaterThan(20);
+    expect(D.orgs.every(o => !o.alsoSectors.includes(o.sector))).toBe(true);
+    const meta = computeOverview(D, { funder: "Meta" }); expect(Cr(meta.capital.total)).toBe(37.59);
+    expect(computeOverview(D, { group: "pwd" }).supported.n).toBe(D.orgs.filter(o => o.groups.some(g => g.id === "pwd")).length);
+  });
+  it("the impact tab has no per-rupee section", () => { const r: any = computeImpact(D, {}); expect(r.roi).toBeUndefined(); expect(r.groups.list.length).toBeGreaterThan(3); });
 });

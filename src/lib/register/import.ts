@@ -7,9 +7,11 @@ import { parseRegister } from "./parse";
 import { extract, Corrections } from "./extract";
 import { loadRegister } from "./load";
 
+const readJson = (f: string) => { const p = path.join(process.cwd(), "data", f); return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null; };
+/* team corrections, the 11 Dec 2026 data audit and the catalytic capital table all enter as dated, sourced readings */
 export function readCorrections(): Corrections | null {
-  const p = path.join(process.cwd(), "data/confirmed-corrections.json");
-  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null;
+  const c = readJson("confirmed-corrections.json"); if (!c) return null;
+  return { ...c, audit: readJson("audit-2026-12-11.json"), catalytic: readJson("catalytic-capital.json") };
 }
 export function prepare(buf: Buffer | Uint8Array, fileName: string) {
   const reg = parseRegister(buf, { fileName });

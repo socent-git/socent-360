@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import MAP from "@/data/india-map.json";
+import FX from "../../../data/fx.json";
 
 export const RED = "#b21010", DARK = "#363d3f", SLATE = "#6e7475";
 export const SECTOR_ORDER = ["education_learning", "health_wellbeing", "agro_aquatic", "career_skilling", "employment_entrepreneurship", "access_inclusion", "ecosystem_institutional"];
@@ -13,8 +14,14 @@ export type Tip = { definition: string; source: string; period: string; coverage
 export const plural = (n: number, word: string) => `${Math.round(n).toLocaleString("en-IN")} ${word}${Math.round(n) === 1 ? "" : "s"}`;
 /* round half up on the decimal value (₹3.105 Cr shows as ₹3.11 Cr, not ₹3.10 Cr) */
 export const rnd = (v: number, d: number) => { const k = Math.pow(10, d); return Math.round(v * k + Math.sign(v) * 1e-6) / k; };
-export const cr = (inr: number | null | undefined, d = 2) => (inr == null ? "—" : `₹${rnd(inr / 1e7, d).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d })} Cr`);
-export const crv = (v: number | null | undefined, d = 1) => (v == null ? "—" : `₹${rnd(v, d).toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: v < 10 && d ? Math.min(d, 2) : 0 })} Cr`);
+/* money: one unit (₹ crore) and two decimals everywhere, as agreed in the 3 Dec 2026 feedback; the second argument is ignored */
+export const cr = (inr: number | null | undefined, _d?: number) => (inr == null ? "—" : `₹${rnd(inr / 1e7, 2).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr`);
+export const crv = (v: number | null | undefined, _d?: number) => (v == null ? "—" : `₹${rnd(v, 2).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Cr`);
+/* dollars at one dated reference rate (data/fx.json), always shown with that date */
+export const FXR = { rate: (FX as any).inr_per_usd as number, date: (FX as any).date as string, label: (FX as any).label as string };
+export const usd = (inr: number | null | undefined) => (inr == null ? "—" : `US$${rnd(inr / FXR.rate / 1e6, 2).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M`);
+export const usdCr = (crore: number | null | undefined) => (crore == null ? "—" : usd(crore * 1e7));
+export const FX_NOTE = `money in ₹ crore, to 2 decimals · US$ at ₹${FXR.rate} per US$ (${FXR.label})`;
 export const n0 = (v: number | null | undefined) => (v == null ? "—" : Math.round(v).toLocaleString("en-IN"));
 export const pct = (v: number | null | undefined, d = 0) => (v == null ? "—" : `${(v * 100).toFixed(d)}%`);
 export function big(v: number | null | undefined, plus = false) {
@@ -94,8 +101,19 @@ export function Treemap({ items, selected, onPick }: { items: { id: string; name
 }
 
 /* ---------- sector selector and filters (shared by every tab) ---------- */
-export type Filters = { sector?: string; programme?: string; cohort?: string; state?: string; org?: string };
-export type Options = { sector: { value: string; label: string }[]; programme: { value: string; label: string }[]; cohort: { value: string; label: string; programme: string }[]; state: { value: string; label: string }[]; org: { value: string; label: string }[] };
+export type Filters = { sector?: string; programme?: string; cohort?: string; state?: string; org?: string; funder?: string; group?: string };
+export const FILTER_KEYS = ["programme", "sector", "cohort", "state", "funder", "group", "org"] as const;
+type Opt = { value: string; label: string };
+export type Options = { sector: Opt[]; programme: Opt[]; cohort: (Opt & { programme: string })[]; state: Opt[]; org: Opt[]; funder?: Opt[]; group?: Opt[] };
+/* the main switch on every tab: programme (radio buttons). Sector, cohort, state, funder and participant group sit in the filter row */
+export function ProgrammeTabs({ options, value, onChange }: { options?: Options; value?: string; onChange: (v?: string) => void }) {
+  const ps = options?.programme || [];
+  return <>
+    <div className="ctl no-m" role="radiogroup" aria-label="Programme"><button type="button" role="radio" aria-checked={!value} className={!value ? "on" : ""} onClick={() => onChange(undefined)}>All programmes</button>
+      {ps.map(p => <button type="button" role="radio" key={p.value} className={value === p.value ? "on" : ""} onClick={() => onChange(p.value)} aria-checked={value === p.value}>{p.label}</button>)}</div>
+    <div className="ctl only-m"><select className={`full${value ? " set" : ""}`} aria-label="Programme" value={value || ""} onChange={e => onChange(e.target.value || undefined)}><option value="">programme: All programmes</option>{ps.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}</select></div>
+  </>;
+}
 export function SectorTabs({ options, value, onChange }: { options?: Options; value?: string; onChange: (v?: string) => void }) {
   const sectors = SECTOR_ORDER.map(id => options?.sector.find(s => s.value === id)).filter(Boolean) as { value: string; label: string }[];
   return <>
@@ -109,14 +127,16 @@ export function FilterBar({ options, f, set, extra, hide = [], lead }: { options
     <select key={k} aria-label={all} className={f[k] ? "set" : ""} value={f[k] || ""} onChange={e => set(k, e.target.value || undefined)}><option value="">{all}</option>{opts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>;
   const cohorts = (options?.cohort || []).filter(c => !f.programme || c.programme === f.programme);
   const any = Object.values(f).some(Boolean);
+  const sectors = SECTOR_ORDER.map(id => options?.sector.find(s => s.value === id)).filter(Boolean) as Opt[];
   return <div className="ctl">{lead}
-    {sel("programme", "All programmes", options?.programme || [])}{sel("cohort", "All cohorts", cohorts)}{sel("state", "All states", options?.state || [])}{sel("org", "All organisations", options?.org || [])}
-    {extra}{any ? <button type="button" className="reset" onClick={() => (["sector", "programme", "cohort", "state", "org"] as const).forEach(k => set(k, undefined))}>reset all</button> : null}
+    {sel("programme", "All programmes", options?.programme || [])}{sel("sector", "All sectors", sectors)}{sel("cohort", "All cohorts", cohorts)}{sel("state", "All states", options?.state || [])}
+    {sel("funder", "All funders", options?.funder || [])}{sel("group", "All participant groups", options?.group || [])}{sel("org", "All organisations", options?.org || [])}
+    {extra}{any ? <button type="button" className="reset" onClick={() => FILTER_KEYS.forEach(k => set(k, undefined))}>reset all</button> : null}
   </div>;
 }
 /* filters live in the address, so a view can be bookmarked or shared */
 export function useFilters(initial?: Filters): [Filters, (k: keyof Filters, v?: string) => void] {
-  const read = () => { if (typeof window === "undefined") return {}; const p = new URLSearchParams(window.location.search); const f: Filters = {}; for (const k of ["sector", "programme", "cohort", "state", "org"] as const) { const v = p.get(k); if (v) f[k] = v; } return f; };
+  const read = () => { if (typeof window === "undefined") return {}; const p = new URLSearchParams(window.location.search); const f: Filters = {}; for (const k of FILTER_KEYS) { const v = p.get(k); if (v) f[k] = v; } return f; };
   const [f, setF] = useState<Filters>(initial || {});
   useEffect(() => { if (!initial) setF(read()); const h = () => setF(read()); window.addEventListener("popstate", h); return () => window.removeEventListener("popstate", h); }, []);
   const set = useCallback((k: keyof Filters, v?: string) => {
@@ -130,7 +150,7 @@ export function useFilters(initial?: Filters): [Filters, (k: keyof Filters, v?: 
       version, and reused: switching sectors or tabs needs no server request. A tiny version check refreshes it after an import.
    2. Other combinations (programme, cohort, state, organisation) are fetched once each and remembered for the session.
    3. A request that times out or fails on the server is retried once, quietly, before any message is shown. */
-const STORE = "socent360-bundle-v1";
+const STORE = "socent360-bundle-v2";
 type Bundle = { version: string; overview: Record<string, any>; impact: Record<string, any>; organisations: any };
 let bundle: Bundle | null = null; let bundleStarted = false; const listeners = new Set<() => void>();
 function setBundle(b: Bundle) { bundle = b; listeners.forEach(l => l()); }
@@ -166,11 +186,13 @@ export function clearBundle() { try { localStorage.removeItem(STORE); } catch { 
 function fromBundle(url: string, key: string): any | null {
   if (!bundle) return null;
   let f: any; try { f = JSON.parse(key).filters || {}; } catch { return null; }
-  const ks = Object.keys(f).filter(k => f[k]); if (ks.some(k => k !== "sector")) return null;
-  const sec = f.sector || "";
-  if (url.endsWith("/overview")) return bundle.overview?.[sec] ?? null;
-  if (url.endsWith("/impact")) return bundle.impact?.[sec] ?? null;
-  if (url.endsWith("/organisations") && bundle.organisations) return sec ? { ...bundle.organisations, rows: bundle.organisations.rows.filter((r: any) => r.sector === sec) } : bundle.organisations;
+  const ks = Object.keys(f).filter(k => f[k]);
+  /* the bundle holds "all", each sector and each programme on its own */
+  if (ks.length > 1 || ks.some(k => k !== "sector" && k !== "programme")) return null;
+  const bk = f.programme ? `p:${f.programme}` : f.sector || "";
+  if (url.endsWith("/overview")) return bundle.overview?.[bk] ?? null;
+  if (url.endsWith("/impact")) return bundle.impact?.[bk] ?? null;
+  if (url.endsWith("/organisations") && bundle.organisations) return f.sector ? { ...bundle.organisations, rows: bundle.organisations.rows.filter((r: any) => r.sector === f.sector) } : f.programme ? { ...bundle.organisations, rows: bundle.organisations.rows.filter((r: any) => (r.programmes || []).includes(f.programme)) } : bundle.organisations;
   return null;
 }
 const seen = new Map<string, { at: number; data: unknown }>();
@@ -273,13 +295,13 @@ export function PdfButton({ title }: { title: string }) {
 }
 /* page header: title, subtitle, live note, Download PDF, then controls; prints with the filters used and a footer */
 export function PageHead({ title, titleNode, sub, at, children, crumb, flat, f, options }: { title: string; titleNode?: React.ReactNode; sub?: React.ReactNode; at?: string | null; children?: React.ReactNode; crumb?: React.ReactNode; flat?: boolean; f?: Filters; options?: Options }) {
-  const ctx = f ? (["sector", "programme", "cohort", "state", "org"] as const).map(k => { const v = f[k]; const lab = v ? ((options as any)?.[k] || []).find((o: any) => o.value === v)?.label || v : "all"; return `${k}: ${lab}`; }) : [];
+  const ctx = f ? FILTER_KEYS.map(k => { const v = f[k]; const lab = v ? ((options as any)?.[k] || []).find((o: any) => o.value === v)?.label || v : "all"; return `${k}: ${lab}`; }) : [];
   return <div className={`band${flat ? " flat" : ""}`}>{crumb ? <div className="crumb">{crumb}</div> : null}
     <div className="bh"><h1>{titleNode || title}</h1>{sub ? <span className="sub">{sub}</span> : null}<div className="act"><Live at={at} /><PdfButton title={title} /></div></div>
     {ctx.length ? <div className="pctx">{ctx.map(c => <span key={c}>{c}</span>)}<span>downloaded {new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div> : null}
     {children}</div>;
 }
-export function PrintFoot() { return <div className="pfoot"><span>SocEnt 360 · the^delta · confidential, for internal use</span><span>figures as reported by organisations · definitions in the (i) notes</span></div>; }
+export function PrintFoot() { return <><div className="fxnote">{FX_NOTE}</div><div className="pfoot"><span>SocEnt 360 · the^delta · confidential, for internal use</span><span>figures as reported by organisations · {FX_NOTE} · definitions in the (i) notes</span></div></>; }
 export type Row = { label: string; value: number; text: string; onClick?: () => void };
 export function Hero({ k, v, s, rows, ft, tip, pill }: { k: string; v: string; s?: React.ReactNode; rows?: Row[]; ft?: { b: string; t: string; onClick?: () => void }[]; tip?: Tip | null; pill?: string }) {
   const mx = Math.max(1, ...(rows || []).map(r => r.value));

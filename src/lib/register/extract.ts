@@ -10,7 +10,7 @@ export interface Reading {
   subject?: string | null;      // when not one of the 153: 'portfolio', 'cohort:N/1', or an outside organisation's name
   measure: string; label?: string | null; num?: number | null; text?: string | null; unit?: string | null;
   period?: string | null; asOf?: string | null; source: string; extra?: Record<string, unknown>;
-  kind?: "value" | "attr";
+  kind?: "value" | "attr" | "review";  // review = a finding with another value: starts as a conflict for an Admin to decide
   key?: string | null;          // distinguishes readings that legitimately have several values (each state, each founder's award)      // attr = identity detail: the newest value is shown, every earlier one is kept
 }
 export interface Alias { org: string; alias: string; source: string }
@@ -43,7 +43,7 @@ export function makeMatcher(orgs: RegOrg[], aliases: Alias[]) {
   };
 }
 
-export interface Corrections { identity?: { org: string; set?: Record<string, string>; clear?: string[]; sources?: Record<string, string> }[]; source: string; aliases: { org: string; alias: string }[]; founder_identity: { org_name: string; trans_founders?: number; lgbtqia_founders?: number }[]; public_funds_not_in_book_total: { name: string; reason: string }[] }
+export interface Corrections { identity?: { org: string; set?: Record<string, string>; clear?: string[]; sources?: Record<string, string> }[]; source: string; aliases: { org: string; alias: string }[]; founder_identity: { org_name: string; trans_founders?: number; lgbtqia_founders?: number }[]; public_funds_not_in_book_total: { name: string; reason: string }[]; audit?: any; catalytic?: any }
 
 export function extract(wb: XLSX.WorkBook, orgs: RegOrg[], corrections: Corrections | null) {
   const out: Reading[] = []; const warnings: string[] = []; const aliases: Alias[] = [];
@@ -75,7 +75,7 @@ export function extract(wb: XLSX.WorkBook, orgs: RegOrg[], corrections: Correcti
       ["description", "Organisation description"], ["description_2026", "Latest organisation description (July 2026)"], ["mission", "Latest mission / tagline (July 2026)"], ["founders", "Founders"],
       ["founder_background", "Founder designation / background (Catalysts for Change)"], ["founder_gender", "Gender of founders (portfolio)"], ["year_founded", "Year founded"],
       ["year_incorporated", "Latest year of incorporation (July 2026)"], ["operating_text", "States currently operating (Catalysts for Change)"], ["catalysts_page", "Catalysts for Change profile page"],
-      ["emails", "Contact email(s)"], ["phones", "Contact phone number(s)"], ["contact_source", "Contact details source"], ["programmes_text", "Programme memberships"], ["leadership_details", "Cohort-book founder / leadership details"]] as const) {
+      ["emails", "Contact email(s)"], ["phones", "Contact phone number(s)"], ["contact_source", "Contact details source"], ["programmes_text", "Programme memberships"], ["leadership_details", "Cohort-book founder / leadership details"], ["cohort_focus", "Cohort-book programme focus / solution"]] as const) {
       const c = dcol(h); if (c >= 0) attr(m, clean(r[c]));
     }
     liCols.forEach((c, k) => { const url = link(c); if (url) attr(`founder_linkedin_${k + 1}`, url); });
@@ -268,6 +268,31 @@ export function extract(wb: XLSX.WorkBook, orgs: RegOrg[], corrections: Correcti
     for (const [k, v] of Object.entries(c.set || {})) { R({ org: c.org, measure: `attr:${k}`, text: v, source: corrections!.source, kind: "attr", extra: { why: c.sources?.[k] || null } }); fixed.add(`${c.org}|${k}`); }
     for (const k of c.clear || []) { R({ org: c.org, measure: `attr:${k}`, text: "__not_recorded__", source: corrections!.source, kind: "attr", extra: { cleared: true } }); fixed.add(`${c.org}|${k}`); }
   }
+  /* the 11 Dec 2026 data audit: document-proven fixes are applied (as team corrections); every other finding is a review item.
+     A review item with another value starts as a conflict for an Admin to decide; one without is an open issue. */
+  const AU = corrections?.audit;
+  if (AU) { const A = AU;
+    for (const d of A.document_fixes || []) {
+      const set: Record<string, string> = { ...(d.set || {}) };
+      if (set.headquarters && !set.hq_state) { const g = parseOperatingGeography(set.headquarters); if (g.states[0]) set.hq_state = g.states[0]; }
+      for (const [k, v] of Object.entries(set)) { R({ org: d.org, measure: `attr:${k}`, text: v, source: A.applied_source, kind: "attr", extra: { why: d.proof, was: d.was, note: d.note || null } }); fixed.add(`${d.org}|${k}`); }
+      for (const k of d.clear || []) { R({ org: d.org, measure: `attr:${k}`, text: "__not_recorded__", source: A.applied_source, kind: "attr", extra: { cleared: true, why: d.proof } }); fixed.add(`${d.org}|${k}`); }
+      R({ org: d.org, measure: "audit_fix", label: d.field, text: (() => { const e = Object.entries(set).filter(([k]) => k !== "hq_state" && k !== "founder_background"); const L: Record<string, string> = { display_name: "name", legal_name: "legal name", year_incorporated: "incorporated", year_founded: "founded", headquarters: "headquarters", founders: "founders" };
+        return !e.length ? "no change needed in the register" : e.length === 1 ? e[0][1] : e.map(([k, v]) => `${L[k] || k} ${v}`).join(" · "); })(), period: "11 Dec 2026", source: A.applied_source, key: d.field, extra: { was: d.was, proof: d.proof, note: d.note || null, name: d.name } });
+    }
+    for (const r of A.review || []) {
+      const extra = { type: r.type, current: r.current, proof: r.proof, note: r.note || null, name: r.name, audit: A.audit };
+      if (r.proposed) R({ org: r.org, measure: `review:${r.field}`, text: r.proposed, period: "11 Dec 2026", source: A.review_source, kind: "review", extra });
+      else R({ org: r.org, measure: "issue", label: r.field, text: r.current, period: "11 Dec 2026", source: A.review_source, key: `${r.type}|${r.field}`, extra });
+    }
+    (A.portfolio || []).forEach((p: any, i: number) => R({ org: null, subject: "portfolio", measure: "issue", label: p.problem, text: p.now, period: "11 Dec 2026", source: A.review_source, key: String(i), extra: { type: "portfolio", should: p.should, proof: p.proof } }));
+    (A.feedback || []).forEach((p: any, i: number) => R({ org: null, subject: "portfolio", measure: "feedback_point", label: p.point, text: p.how, period: "11 Dec 2026", source: "SocEnt 360 feedback thread (3–11 Dec 2026)", key: String(i), extra: { status: p.status, k: i } }));
+  }
+  /* catalytic capital: total funds raised by the^delta to support organisations (portfolio-level, not per organisation) */
+  const CC = corrections?.catalytic;
+  if (CC) (CC.rows || []).forEach((r: any, i: number) => R({ org: null, subject: "portfolio", measure: "catalytic_capital", label: r.donor, num: r.amount, unit: "₹", period: "to 11 Dec 2026", source: CC.source, key: String(i),
+    extra: { sn: r.sn, entity: r.entity, altAmount: r.altAmount ?? null, dr: !!r.dr, ...(i === 0 ? { open: CC.open, statedTotal: CC.stated_total } : {}) } }));
+
   /* headquarters as a state, for the head-office map */
   for (const o of orgs) { if (fixed.has(`${o.code}|hq_state`)) continue; const g = parseOperatingGeography(o.headquarters || ""); if (g.states[0]) R({ org: o.code, measure: "attr:hq_state", text: g.states[0], source: "ORGANISATION DIRECTORY · Headquarters", kind: "attr" }); }
   void byCode;

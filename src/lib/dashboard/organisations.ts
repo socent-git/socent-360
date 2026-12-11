@@ -28,7 +28,8 @@ export function listOrganisations(D: Data, f: Filters) {
     const about = (o.attr.description_2026 || o.attr.description || o.attr.mission || "").replace(/\s+/g, " ").trim();
     return { id: o.id, code: o.code, name: o.name, legal: o.legal && o.legal !== o.name ? o.legal : null, year: asYear(o.yearFounded), hqState: o.hqState ? STATE_NAMES[o.hqState] || o.hqState : null, sector: o.sector, sectorName: o.sectorName,
       about, hq: o.hq, states: o.states.map(s => STATE_NAMES[s] || s), pan: o.panIndia, intl: (o.attr.operating_text || "").match(/\b(Kyrgyzstan|Kenya|Ethiopia|South Africa|Indonesia|Bangladesh|Nepal|Uganda|Nigeria|United States|Ghana|Sri Lanka)\b/g) || [],
-      raised: raised?.num ?? null, raisedPeriod: raised?.period ?? null, status: STATUS(o.bookStatus), programmes: o.programmes, aliases: D.aliases.get(o.id) || [] };
+      raised: raised?.num ?? null, raisedPeriod: raised?.period ?? null, status: STATUS(o.bookStatus), programmes: o.programmes, aliases: D.aliases.get(o.id) || [],
+      provisional: o.sectorProvisional, also: o.alsoSectors.map(x => SECTOR_NAME[x] || x), groups: o.groups.map(g => g.label), funders: o.funders, checks: o.issues.filter(i => i.pending).length, fixed: o.fixes.length };
   }), options: options(D), total: D.orgs.length, importedAt: D.importedAt };
 }
 
@@ -140,6 +141,8 @@ export function profile(D: Data, id: string) {
   const raisedChange = fy?.num != null && li?.num ? (fy.num - li.num) / li.num : null;
   return {
     id: o.id, code: o.code, name: o.name, legal: o.attr.legal_name || o.legal, aliases: D.aliases.get(o.id) || [], sector: o.sector, sectorName: o.sectorName,
+    provisional: o.sectorProvisional, also: o.alsoSectors.map(x => ({ id: x, name: SECTOR_NAME[x] || x })), groups: o.groups, funders: o.funders,
+    issues: o.issues, fixes: o.fixes, checking: Object.fromEntries(o.issues.filter(i => i.pending).map(i => [i.field, true])),
     status: STATUS(o.bookStatus), bookStatus: o.bookStatus, statusReview: all(o, "book_status_review").map(r => r.text),
     womenLed: /women/i.test(o.attr.founder_gender || "") || (f?.women || 0) > 0, page: o.attr.catalysts_page || null,
     yearFounded: asYear(o.yearFounded), yearIncorporated: asYear(o.attr.year_incorporated || o.yearIncorporated), hq: o.hq, hqState: o.hqState,

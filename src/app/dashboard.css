@@ -248,3 +248,23 @@ table.t .muted { color: #8b9192; font-size: 11.5px; } table.t .sq { display: inl
 /* while another selection's figures load: dim them and say so, never pass them off as the new selection */
 .dash.is-stale .wrap, .dash.is-stale .sec, .dash.is-stale .nat, .dash.is-stale .scards, .dash.is-stale .nath { opacity: .3; pointer-events: none; transition: opacity .15s; }
 .dash.is-stale .band::after { content: "loading the figures for this selection…"; display: block; margin-top: 10px; font-size: 12px; color: #fff; font-weight: 700; }
+
+/* ---------- 11 Dec 2026 feedback: units, cohorts, sectors, participant groups, data audit ---------- */
+.fxnote { font-size: 11px; color: #8b9192; margin: 4px 20px 0; text-align: right; }
+@media print { .fxnote { display: none; } }
+table.t .code { font-size: 10.5px; font-weight: 700; color: #8b9192; border: 1px solid #e3e6e6; padding: 1px 5px; margin-left: 6px; white-space: nowrap; }
+table.t td .muted { display: block; font-size: 10.5px; font-weight: 400; line-height: 1.3; margin-top: 2px; }
+.mbar { display: grid; grid-template-columns: minmax(0, 1fr) 52px; gap: 10px; align-items: center; } .mbar i { height: 7px; background: #f0f0f0; display: block; } .mbar i b { display: block; height: 100%; }
+.mbar em { font-style: normal; font-weight: 800; text-align: right; }
+.cohl span { display: flex; flex-direction: column; line-height: 1.25; } .cohl b { color: #363d3f; font-weight: 700; } .cohl i { font-style: normal; font-size: 10px; color: #8b9192; }
+.seealso { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin-top: 10px; font-size: 11.5px; color: #8b9192; }
+.seealso .linkish { font-size: 11.5px; }
+.cc-open { margin: 0 0 10px; padding-left: 18px; font-size: 11.5px; line-height: 1.45; color: #4e5557; } .cc-open li { margin-bottom: 6px; }
+.flag { display: inline-block; font-size: 10.5px; font-weight: 700; color: #6e7475; border: 1px dashed #c4cbcb; padding: 0 5px; margin-left: 6px; white-space: nowrap; vertical-align: 1px; }
+.flag.chk { color: #8a6a00; border-color: #f4c024; background: #fffbea; border-style: solid; }
+.issues { border-left: 3px solid #f4c024; background: #fffdf3; padding: 10px 14px; margin-bottom: 10px; font-size: 12px; line-height: 1.45; }
+.issues h4 { margin: 0 0 6px; font-size: 12px; font-weight: 800; color: #363d3f; } .issues ul { margin: 0; padding-left: 16px; } .issues li { margin-bottom: 5px; } .issues em { font-style: normal; color: #8b9192; font-size: 11px; }
+.fixes { font-size: 11.5px; color: #6e7475; line-height: 1.45; } .fixes li { margin-bottom: 4px; }
+.gchips { display: flex; flex-wrap: wrap; gap: 6px; } .gchips span { font-size: 11.5px; font-weight: 700; border: 1px solid #e3e6e6; padding: 3px 8px; cursor: help; }
+.evid { font-size: 11.5px; color: #6e7475; line-height: 1.45; margin-top: 8px; } .evid p { margin: 0 0 6px; } .evid b { color: #363d3f; }
+.nm b .flag, .nm span.flag { display: inline-block !important; width: auto !important; margin: 0 0 0 6px; font-size: 10px; padding: 0 5px; color: #8a6a00; vertical-align: 1px; }

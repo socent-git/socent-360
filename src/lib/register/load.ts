@@ -64,7 +64,7 @@ export async function loadRegister(db: Db, reg: Register, extra: { readings: Rea
       const attr = r.kind === "attr";
       const slot = h(["r", who, r.measure, r.label || "", attr ? "" : r.period || "", r.source, r.key || ""].join("|"));
       const fp = h(slot + "|" + n(r.num) + "|" + (r.text || "") + (attr ? "" : "|" + (r.asOf || "")));
-      return { slot, fp, attr, row: { org_id: r.org ? ids.get(r.org) : null, subject: r.org ? null : r.subject || "portfolio", measure: r.measure, label: r.label ?? null, value_num: r.num ?? null, value_text: r.text ?? null,
+      return { slot, fp, attr, review: r.kind === "review", row: { org_id: r.org ? ids.get(r.org) : null, subject: r.org ? null : r.subject || "portfolio", measure: r.measure, label: r.label ?? null, value_num: r.num ?? null, value_text: r.text ?? null,
         unit: r.unit ?? null, period: r.period ?? null, as_of: r.asOf ?? null, source: r.source, extra: r.extra || {} } };
     });
     const readingCounts = await addWithHistory(q, "reading", rs, importId);
@@ -78,7 +78,7 @@ export async function loadRegister(db: Db, reg: Register, extra: { readings: Rea
 }
 
 /* the core rule: add, never overwrite */
-async function addWithHistory(q: Q, table: "reading" | "funding_transaction", items: { slot: string; fp: string; attr: boolean; row: Record<string, unknown> }[], importId: string): Promise<Counts> {
+async function addWithHistory(q: Q, table: "reading" | "funding_transaction", items: { slot: string; fp: string; attr: boolean; review?: boolean; row: Record<string, unknown> }[], importId: string): Promise<Counts> {
   const counts: Counts = { added: 0, unchanged: 0, conflicts: 0, replaced: 0 };
   const existing = await q.query<{ id: string; slot_key: string; fingerprint: string; status: string }>(`select id::text, slot_key, fingerprint, status from ${table}`);
   const byFp = new Set(existing.map(e => e.fingerprint));
@@ -94,6 +94,7 @@ async function addWithHistory(q: Q, table: "reading" | "funding_transaction", it
       if (it.attr) { toReplace.push({ oldId: current, fp: it.fp }); counts.replaced++; }
       else { status = "conflict"; counts.conflicts++; }
     } else if (seen.has("slot:" + it.slot) && !it.attr) { status = "conflict"; counts.conflicts++; }
+    else if (it.review) { status = "conflict"; counts.conflicts++; }   /* an audit finding waits for an Admin; nothing changes until then */
     if (status === "active") { counts.added++; seen.add("slot:" + it.slot); }
     toInsert.push({ ...it.row, slot_key: it.slot, fingerprint: it.fp, status, import_id: importId, as_of: it.attr ? new Date().toISOString().slice(0, 10) : (it.row as any).as_of ?? null });
   }
@@ -157,11 +158,11 @@ export async function undoImport(db: Db, importId: string, userId: string | null
 export async function listConflicts(q: Q) {
   return q.query<any>(`
     select 'reading' as kind, c.id::text, coalesce(o.display_name, c.subject) as organisation, c.measure, c.label, c.period, c.source, c.value_num::float8 as new_num, c.value_text as new_text,
-           a.value_num::float8 as current_num, a.value_text as current_text, i.file_name, i.imported_at::text
+           a.value_num::float8 as current_num, coalesce(a.value_text, c.extra->>'current') as current_text, i.file_name, i.imported_at::text, c.extra->>'proof' as proof, c.extra->>'note' as note, c.extra->>'type' as finding
     from reading c left join reading a on a.slot_key = c.slot_key and a.status = 'active' left join organisation o on o.id = c.org_id left join register_import i on i.id = c.import_id
     where c.status = 'conflict'
     union all
-    select 'grant', c.id::text, coalesce(o.display_name, c.source_org_label), c.stream, c.stage, c.grant_period, c.donor, c.disbursed_inr::float8, null, a.disbursed_inr::float8, null, i.file_name, i.imported_at::text
+    select 'grant', c.id::text, coalesce(o.display_name, c.source_org_label), c.stream, c.stage, c.grant_period, c.donor, c.disbursed_inr::float8, null, a.disbursed_inr::float8, null, i.file_name, i.imported_at::text, null, null, null
     from funding_transaction c left join funding_transaction a on a.slot_key = c.slot_key and a.status = 'active' left join organisation o on o.id = c.org_id left join register_import i on i.id = c.import_id
     where c.status = 'conflict' order by 2`);
 }

@@ -1,11 +1,10 @@
 "use client";
 import { useState } from "react";
-import { IndiaMap, Legend, SectorTabs, FilterBar, Drill, DrillReq, useFilters, useData, crv, n0, pct, lakh, plural, SC, SECTOR_COL, SECTOR_ORDER, LoadError, Skeleton, PageHead, PrintFoot, Hero, St, Panel, Card } from "./ui";
+import { IndiaMap, Legend, ProgrammeTabs, FilterBar, Drill, DrillReq, useFilters, useData, crv, n0, pct, lakh, plural, SC, SECTOR_COL, SECTOR_ORDER, LoadError, Skeleton, PageHead, PrintFoot, Hero, St, Panel, Card } from "./ui";
 
 const M = (v: number | null | undefined) => (v == null ? "—" : v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(/\.0$/, "")}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : n0(v));
 const share = (x: number | null | undefined) => (x == null ? "—" : x >= 0.01 ? pct(x) : pct(x, 1));
 const measureVal = (m: { value: number | null; text: string | null }) => (m.value != null ? (m.value >= 1e5 ? lakh(m.value) : Math.abs(m.value) < 10 && m.value % 1 ? String(Number(m.value.toFixed(2))) : n0(m.value)) : m.text || "—");
-const x1 = (v: number | null | undefined) => (v == null ? "—" : `${v >= 10 ? Math.round(v) : v.toFixed(1)}x`);
 
 export function ImpactView({ staff, initial }: { staff: boolean; initial?: { filters: any; data: any } | null }) {
   const [f, set] = useFilters(initial?.filters);
@@ -20,8 +19,8 @@ export function ImpactView({ staff, initial }: { staff: boolean; initial?: { fil
   return <div className="dash">
     <PageHead title={S ? `impact · ${S.name}` : "the change our alumni create"} titleNode={S ? <>impact · <span className="nc">{S.name}</span></> : undefined}
       sub={S ? `${plural(S.orgs, "organisation")} · ${S.reporting} reported impact in June–August 2026` : `self-reported by ${d.participants.reporting} organisations · life to date unless stated`} at={d.header.importedAt} f={f} options={d.options}>
-      <SectorTabs options={d.options} value={f.sector} onChange={v => set("sector", v)} />
-      <FilterBar options={d.options} f={f} set={set} />
+      <ProgrammeTabs options={d.options} value={f.programme} onChange={v => set("programme", v)} />
+      <FilterBar options={d.options} f={f} set={set} hide={["programme"]} />
     </PageHead>
     {S ? <Sector d={d} S={S} open={open} staff={staff} /> : <All d={d} set={set} open={open} staff={staff} />}
     <PrintFoot />
@@ -30,7 +29,7 @@ export function ImpactView({ staff, initial }: { staff: boolean; initial?: { fil
 }
 
 function All({ d, set, open, staff }: any) {
-  const p = d.participants, e = d.education, R = d.roi;
+  const p = d.participants, e = d.education, G = d.groups;
   const sv = (id: string) => p.bySector.find((s: any) => s.id === id)?.value || 0;
   const other = p.bySector.filter((s: any) => !["education_learning", "health_wellbeing", "career_skilling"].includes(s.id)).reduce((t: number, s: any) => t + s.value, 0);
   const heatMax = Math.max(1, ...d.heat.flatMap((h: any) => h.cells));
@@ -67,14 +66,10 @@ function All({ d, set, open, staff }: any) {
       <button type="button" className="scard more" onClick={() => open("all")}><b>all organisations reporting</b><span>see every organisation behind these figures ›</span></button></div>
 
     <div className="sec">
-      <Card span={7} title="what every ₹1 granted has led to" lede="the^delta’s grants compared with what alumni raised, reached, employed and enabled · click a sector to open it" tip={R.tip}>
-        <div className="gsum four">{[[x1(R.portfolio.raised), "raised by alumni per ₹1 granted"], [n0(R.portfolio.people), "people reached per ₹1 lakh"], [n0(R.portfolio.jobs), "full-time jobs per ₹1 Cr"], [x1(R.portfolio.income), "income enabled per ₹1 granted"]].map(([v, l]) => <div key={l}><b className="r">{v}</b><span>{l}</span></div>)}</div>
-        <table className="t roi"><colgroup><col style={{ width: "36%" }} /><col style={{ width: "13%" }} /><col style={{ width: "12%" }} /><col style={{ width: "15%" }} /><col style={{ width: "12%" }} /><col style={{ width: "12%" }} /></colgroup>
-          <thead><tr><th>sector</th><th className="n">granted</th><th className="n">raised per ₹1</th><th className="n">people per ₹1 lakh</th><th className="n">jobs per ₹1 Cr</th><th className="n">income per ₹1</th></tr></thead>
-          <tbody>{SECTOR_ORDER.map(id => R.sectors.find((s: any) => s.id === id)).filter(Boolean).map((s: any) => <tr key={s.id} className="click" onClick={() => set("sector", s.id)}>
-            <td><span className="sq" style={{ background: SECTOR_COL[s.id] }} /><b>{s.name}</b></td><td className="n" data-l="granted">{crv(s.granted / 1e7, 1)}</td><td className="n" data-l="raised per ₹1"><b>{x1(s.raised)}</b></td>
-            <td className="n" data-l="people per ₹1 lakh">{n0(s.people)}</td><td className="n" data-l="jobs per ₹1 Cr">{n0(s.jobs)}</td><td className="n" data-l="income per ₹1">{s.income && s.income >= 0.05 ? x1(s.income) : "—"}</td></tr>)}</tbody></table>
-        <div className="note">grants: all years to date · funds raised, jobs and income enabled: FY 2025-26, as reported · {R.outcomeOrgs} of {p.reporting} organisations also report outcomes, not just reach</div>
+      <Card span={7} title="who alumni serve" lede={`participant groups named in the cohort books and the Catalysts for Change book · ${G.known} of ${d.notes.total} organisations · click a group to filter`} tip={G.tip}>
+        {G.list.length ? G.list.map((g: any, i: number) => <div key={g.id} className="row click" style={{ gridTemplateColumns: "190px 110px 30px minmax(0,1fr)" }} onClick={() => set("group", g.id)}><span>{g.label}</span><span className={`bar${i ? " g" : ""}`}><b style={{ width: `${(g.n / G.list[0].n) * 100}%` }} /></span><b>{g.n}</b><span style={{ color: "#8b9192", fontSize: 11.5 }}>{g.top.join(" · ")}</span></div>)
+          : <div className="empty-note">No participant groups named for these organisations.</div>}
+        <div className="note">organisations per group · an organisation can serve several groups, so the rows overlap · largest by people reached shown beside each</div>
       </Card>
       <Card span={5} title="how reach is spread" lede={`${d.spread.n} organisations reporting · click a band to see them`} tip={d.spread.tip}>
         <div className="gsum">{[[pct(d.spread.top5), "of reach from 5 organisations"], [pct(d.spread.top10), "from the largest 10"], [n0(d.spread.median), "the typical organisation"]].map(([v, l]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}</div>
@@ -98,17 +93,17 @@ function Sector({ d, S, open, staff }: any) {
   const top = S.orgList.slice(0, 4);
   return <>
     <Panel hero={<Hero tip={d.participants.tip} k="participants reached" v={M(S.participants)} s={`people reached by ${plural(S.reporting, "organisation")} · ${share(S.share)} of all`}
-      rows={top.map((o: any) => ({ label: o.name, value: o.value || 0, text: staff ? M(o.value) : "" }))} ft={[{ b: String(S.orgs), t: "organisations", onClick: () => open("sector", S.id) }, { b: String(S.reporting), t: "reporting" }, { b: String(S.states), t: "states" }]} />}>
+      rows={top.map((o: any) => ({ label: o.name, value: o.value || 0, text: staff ? M(o.value) : "" }))} ft={[{ b: String(S.orgs), t: "organisations", onClick: () => open("sector", S.id) }, { b: String(S.reporting), t: "reporting" }, ...(S.alsoN ? [{ b: String(S.alsoN), t: "see also", onClick: () => open("seealso", S.id) }] : [])]} />}>
       <St tip={tipS("Grant money the^delta paid to organisations in this sector.")} k="capital disbursed to this sector" v={crv(S.disbursed / 1e7, 2)} red s={<>to {plural(S.funded, "organisation")} · <b>{share(S.disbursedShare)}</b> of all</>} />
       <St tip={tipS("Combined income and grants raised in FY 2025-26, as reported.")} k="capital raised in this sector" v={crv(S.raised, 0)} s={<>FY 2025-26 · <b>{share(S.raisedShare)}</b> of all raised</>} />
       <St tip={tipS("Full-time employees, 31 May 2026.")} k="full-time employees" v={n0(S.ft)} s={<><b>{share(S.ftShare)}</b> of portfolio jobs</>} />
       <St tip={tipS("Part-time employees, kept separate from full-time.")} k="part-time employees" v={n0(S.pt)} s={<><b>{share(S.ptShare)}</b> of portfolio part-time staff</>} />
-      <St tip={tipS("Organisations in this sector, by programme.")} k="organisations in this sector" v={String(S.orgs)} onClick={() => open("sector", S.id)} s={S.programmes.filter((x: any) => x.n).map((x: any) => `${({ incubator: "incubator", accelerator: "accelerator", pragati: "pragati" } as any)[x.p] || x.p} ${x.n}`).join(" · ")} />
+      <St tip={tipS("Organisations in this sector, by programme. Provisional: no Catalysts for Change profile, so the directory's sector is used until confirmed.")} k="organisations in this sector" v={String(S.orgs)} onClick={() => open("sector", S.id)} s={<>{S.programmes.filter((x: any) => x.n).map((x: any) => `${({ incubator: "incubator", accelerator: "accelerator", pragati: "pragati" } as any)[x.p] || x.p} ${x.n}`).join(" · ")}{S.provisional ? <><br />{S.provisional} provisional</> : null}</>} />
       <St tip={d.income.tip} k="income enabled · FY26" v={S.incomeEnabled >= 0.05 ? crv(S.incomeEnabled, 1) : "—"} grey={S.incomeEnabled < 0.05} s={S.incomeEnabled >= 0.05 ? `${S.livelihood} of ${S.reporting} run a livelihood intervention` : "none reported in this sector"} />
       <St tip={d.publicFunds.tip} k="government funds unlocked" v={S.publicFunds.total ? crv(S.publicFunds.total, 0) : "—"} grey={!S.publicFunds.total} s={S.publicFunds.total ? S.publicFunds.names.join(", ") : "none reported in this sector"} />
       <St tip={d.participants.tip} k="largest single reach" v={S.largest ? M(S.largest.value) : "—"} s={S.largest ? <>{S.largest.name} · <b>{pct(S.largest.share)}</b> of the sector</> : ""} />
       <St tip={tipS("Organisations with at least one woman founder, of those with founder gender recorded.")} k="women-led organisations" v={String(S.womenLed)} s={<>of {S.genderKnown} with founder data · <b>{pct(S.womenLed / (S.genderKnown || 1))}</b></>} />
-      <St tip={tipS("States where organisations in this sector run programmes.")} k="states reached" v={String(S.states)} s={`most: ${S.statesTop.slice(0, 2).map((x: any) => x.name).join(", ") || "—"}`} />
+      <St tip={tipS("Organisations counted in another sector that also ticked this area of work in their July 2026 submission. Each organisation counts in one sector only, so these are never added to this sector's figures.")} k="see also: also working here" v={String(S.alsoN)} onClick={() => open("seealso", S.id)} grey={!S.alsoN} s={S.alsoN ? `counted in other sectors · ${S.alsoNames.slice(0, 2).join(", ")}${S.alsoN > 2 ? "…" : ""}` : "the July 2026 form had no tick-box for this sector"} />
     </Panel>
     <div className="sec">
       <Card span={8} title={<><span className="nc">{S.name}</span> outcomes</>} lede={e ? `reach of the ${e.orgs} organisations working with school systems, overlap removed (${pct(e.overlap)}), compared with government and aided schools in India` : "each organisation’s own measures, shown side by side, never added together"} tip={e ? d.education.tip : tipS("Each organisation's own measures, side by side.")}>

@@ -384,3 +384,15 @@ DATABASE_URL=postgres://... npm run register:import -- ./SocEnt360_Master_Regist
 - **`socent360-v2`:** a Next.js rebuild of the Overview with a 30-metric engine and seed data (61 tests). Superseded by the register-based app.
 - **`socent360-v3`:** the current app (`socent360-code.zip`).
 - **The consolidated workbook** was built with Python (`build.py` and `common.py` in the earlier session). It includes START HERE, BOOK HEADLINES (calculated vs published), DATA GAPS, CHANGE LOG and the SRC BOOK copies.
+
+---
+
+## 14. Changes of 11 Dec 2026 (feedback of 3 Dec + data audit)
+
+- **Overview headline is catalytic capital** (₹136.05 Cr, `data/catalytic-capital.json`, Subhashree's table of 11 Dec 2026), flagged "awaiting confirmation" with its five open points. Capital disbursed is now a tile; the first-cheque tile is removed (parked).
+- **Money**: ₹ crore, 2 decimals everywhere; US$ at the RBI/FBIL reference rate in `data/fx.json` (₹92.554, 8 Dec 2026). Change that file to move the rate.
+- **Programme radio buttons** on every tab; sector moved to the filter row. New filters: **funder** (donor on each grant) and **participant group** (only where a cohort book or the Catalysts book names the group; the sentence is kept as evidence).
+- **One sector per organisation** (Catalysts sector; 67 marked provisional) plus **see also** from the July 2026 submission's tick-boxes, never counted in sector totals.
+- **Cohort table** on the Overview (register dates only, as decided); multiplier chart labelled by cohort name. N/7 and N/T1–T3 have no name or dates in the register; D/1 is not in the register.
+- **Impact**: per-rupee card and "states reached" tile removed; "who alumni serve" card added.
+- **Data audit** (`data/audit-2026-12-11.json`): document-proven fixes applied as team corrections; 44 findings with another value start as conflicts (Settings › Data conflicts); the rest are open issues. Profiles show "being checked"; Settings › Data audit lists everything. Panaah's register row carried Online Saathi's details; corrected from its MoU.

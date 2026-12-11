@@ -1,0 +1,918 @@
+{
+ "_about": "Findings of 'What is wrong in the portfolio organisational data' (11 Dec 2026). Document conflicts (a signed MoU, grant letter or cohort book proves the sheet wrong) are applied as team corrections. Every other finding is stored as a review item: where the audit names another value, an Admin decides it in Settings > Data conflicts; where it names none, it is shown as an open issue on the profile and in Settings > Data audit. Nothing here is filled in from a guess.",
+ "audit": "What is wrong in the portfolio organisational data (11 Dec 2026)",
+ "applied_source": "Confirmed by the^delta team: data audit of 11 Dec 2026 (signed documents)",
+ "review_source": "Data audit of 11 Dec 2026",
+ "document_fixes": [
+  {
+   "org": "ORG-119",
+   "name": "Aruna Mithlesh Foundation",
+   "field": "year_founded",
+   "was": "2020",
+   "set": {
+    "year_founded": "2024"
+   },
+   "proof": "N/12 > MoU's > Aruna Mithlesh Foundation_MOU.docx (CIN U91010UP2024NPL195559); Grant Disbursement Letter (GDL) (2).pdf prints \"ESTD. 2024\"."
+  },
+  {
+   "org": "ORG-124",
+   "name": "Project EduAccess",
+   "field": "headquarters",
+   "was": "South Asia (India, Sri Lanka, Afghanistan)",
+   "set": {
+    "headquarters": "Vasant Kunj, New Delhi",
+    "hq_state": "DL",
+    "legal_name": "Eduaccess Paideia Foundation"
+   },
+   "proof": "N/12 > MoU's > Eduaccess Paideia Foundation_MOU.docx (CIN U88900DL2025NPL442246, registered office Vasant Kunj, New Delhi).",
+   "note": "2021 stays as the year the work started; the company was incorporated in 2025."
+  },
+  {
+   "org": "ORG-126",
+   "name": "Step Ahead India",
+   "field": "headquarters",
+   "was": "Uttar Pradesh",
+   "set": {
+    "headquarters": "Raj Nagar-II, New Delhi",
+    "hq_state": "DL"
+   },
+   "proof": "N/12 > MoU's > Step Ahead India Foundation_MOU.docx (CIN U85500DL2023NPL411574); Grant Disbursement Letters > STEP AHEAD_Nudge GDL.pdf (addressed from Dwarka Sector 19, New Delhi)."
+  },
+  {
+   "org": "ORG-126",
+   "name": "Step Ahead India",
+   "field": "founders",
+   "was": "Ashu Yada (website sheet)",
+   "set": {},
+   "proof": "N12 cohort book final.pdf, last page.",
+   "note": "The master register already spells it Ashu Yadav, so the dashboard needed no change. The website sheet still needs correcting."
+  },
+  {
+   "org": "ORG-125",
+   "name": "SAMAVESH",
+   "field": "headquarters",
+   "was": "Maharashtra, Jharkhand",
+   "set": {
+    "headquarters": "Pune, Maharashtra",
+    "hq_state": "MH"
+   },
+   "proof": "N/12 > MoU's > Samavesh Action for Impact_MOU.docx (Action for Impact Foundation, CIN U85300PN2021NPL204161, Pune).",
+   "note": "Jharkhand may be where it works; it is not its head office."
+  },
+  {
+   "org": "ORG-125",
+   "name": "SAMAVESH",
+   "field": "display_name",
+   "was": "Samavesh Foundation / SAMAVESH",
+   "set": {
+    "display_name": "Samavesh Action for Impact",
+    "legal_name": "Action for Impact Foundation",
+    "year_incorporated": "2021"
+   },
+   "proof": "N/12 > MoU's > Samavesh Action for Impact_MOU.docx; N12 cohort book final.pdf.",
+   "note": "The register's founding year of 2011 is kept and flagged for a decision: the contracting entity was incorporated in 2021."
+  },
+  {
+   "org": "ORG-122",
+   "name": "Panaah Communities",
+   "field": "legal_name",
+   "was": "CFCL Education Foundation (register) / none (website sheet)",
+   "set": {
+    "legal_name": "CFCL Foundation"
+   },
+   "proof": "N/12 > MoU's > Panaah Communities_MOU.docx (CFCL Foundation, CIN U85500PN2023NPL220500, Pune)."
+  },
+  {
+   "org": "ORG-122",
+   "name": "Panaah Communities",
+   "field": "founders",
+   "was": "Naresh Sijapati (register) / three founders (website sheet)",
+   "set": {
+    "founders": "Mohammad Shoeb Sayed, Ankita Pandey, Aarshiya Das, Hasnain Naqvi",
+    "founder_background": "Mohammad Shoeb Sayed\nAnkita Pandey\nAarshiya Das\nHasnain Naqvi"
+   },
+   "clear": [
+    "founder_linkedin_1",
+    "founder_linkedin_2",
+    "founder_linkedin_3",
+    "founder_linkedin_4",
+    "founder_linkedin_5",
+    "website",
+    "website_url",
+    "description"
+   ],
+   "proof": "N12 cohort book final.pdf, Panaah page.",
+   "note": "The master register's row for Panaah carried Online Saathi's details: founder Naresh Sijapati, his LinkedIn, onlinesaathi.org and Online Saathi's description. These are removed from Panaah's profile. Panaah's own July 2026 description stays."
+  },
+  {
+   "org": "ORG-122",
+   "name": "Panaah Communities",
+   "field": "headquarters",
+   "was": "Gujarat",
+   "set": {
+    "headquarters": "Pune, Maharashtra",
+    "hq_state": "MH"
+   },
+   "proof": "N/12 > MoU's > Panaah Communities_MOU.docx (CFCL Foundation, CIN U85500PN2023NPL220500, Pune); Panaah's July 2026 Catalysts for Change submission ('a Pune-based nonprofit').",
+   "note": "Found while applying the audit's Panaah fixes; not in the audit itself."
+  }
+ ],
+ "review": [
+  {
+   "org": "ORG-095",
+   "name": "200 Million Artisans",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Goa",
+   "proposed": "Mumbai",
+   "proof": "SocEnt Portfolio row; SocEnt Contact Details > Incubator, Cohort 9."
+  },
+  {
+   "org": "ORG-047",
+   "name": "Aaroogya Foundation",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Delhi",
+   "proposed": "Odisha",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N/T3."
+  },
+  {
+   "org": "ORG-047",
+   "name": "Aaroogya Foundation",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "LinkedIn company page",
+   "proposed": "https://aaroogya.org",
+   "proof": "SocEnt Portfolio row; the contact list has aaroogya.org."
+  },
+  {
+   "org": "ORG-096",
+   "name": "Aavishkaar",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "aavishkaarcenter.org",
+   "proposed": "https://aavishkaar-palampur.org",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 9."
+  },
+  {
+   "org": "ORG-096",
+   "name": "Aavishkaar",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Himachal Pradesh",
+   "proposed": "Mumbai",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 9."
+  },
+  {
+   "org": "ORG-007",
+   "name": "Anahad Foundation",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Uttar Pradesh",
+   "proposed": "New Delhi",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N1."
+  },
+  {
+   "org": "ORG-089",
+   "name": "Baeru",
+   "type": "two_sheets",
+   "field": "cohort",
+   "current": "Accelerator A/6 only",
+   "proposed": "Accelerator A/6 (Bajaj) and A/7 (Scale)",
+   "proof": "SocEnt Portfolio row; Donor and Entity Details > Accelerator, rows A6 and A7.",
+   "note": "Cohort memberships are kept as recorded until the register is updated."
+  },
+  {
+   "org": "ORG-089",
+   "name": "Baeru",
+   "type": "name",
+   "field": "display_name",
+   "current": "Baeru Collective",
+   "proposed": null,
+   "proof": "SocEnt Portfolio; Donor and Entity Details > Accelerator A6/A7 ('Baeru', 'Baeru Collective'); alumni tracker ('Baeru Foundation').",
+   "note": "Use one name across all three."
+  },
+  {
+   "org": "ORG-099",
+   "name": "Chalo Network",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "chalo.network",
+   "proposed": "https://indiamigrationnow.org",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 10."
+  },
+  {
+   "org": "ORG-099",
+   "name": "Chalo Network",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Delhi",
+   "proposed": "Maharashtra",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 10."
+  },
+  {
+   "org": "ORG-098",
+   "name": "Clic",
+   "type": "two_sheets",
+   "field": "founders",
+   "current": "Girish Mehta, Anisha Sharma",
+   "proposed": "Girish Mehta, Anisha Sharma, Dharmendra Singh, Samiksha Patel, Nutan Bharti",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 10."
+  },
+  {
+   "org": "ORG-078",
+   "name": "Fortify Health",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Karnataka",
+   "proposed": "New Delhi",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N8."
+  },
+  {
+   "org": "ORG-091",
+   "name": "Gram Shree",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "gramshreetrust.org",
+   "proposed": "https://gramshree.net",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 9."
+  },
+  {
+   "org": "ORG-091",
+   "name": "Gram Shree",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Delhi",
+   "proposed": "Udaipur, Rajasthan",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 9."
+  },
+  {
+   "org": "ORG-088",
+   "name": "IDEA (Inclusive Divyangjan Entrepreneur Association)",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "idea4newindia.com (website sheet; not in the register)",
+   "proposed": "https://divyangjanindia.com",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 9."
+  },
+  {
+   "org": "ORG-087",
+   "name": "Karya",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "karya.in",
+   "proposed": "https://projectkarya.com",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 9."
+  },
+  {
+   "org": "ORG-112",
+   "name": "Launch Girls",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Telangana",
+   "proposed": "Maharashtra",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 11."
+  },
+  {
+   "org": "ORG-138",
+   "name": "Mantra4Change",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "mantra4change.org",
+   "proposed": "https://mantra4change.com",
+   "proof": "SocEnt Portfolio row; Donor and Entity Details > Accelerator, A4 row (A3 row blank)."
+  },
+  {
+   "org": "ORG-138",
+   "name": "Mantra4Change",
+   "type": "name",
+   "field": "display_name",
+   "current": "Mantra4Change",
+   "proposed": "Mantra4change",
+   "proof": "SocEnt Portfolio ('Mantra4Change'); Donor and Entity Details and the alumni tracker ('Mantra4change')."
+  },
+  {
+   "org": "ORG-028",
+   "name": "Meraki",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Karnataka",
+   "proposed": "New Delhi",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N/T2."
+  },
+  {
+   "org": "ORG-028",
+   "name": "Meraki",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "merakifoundation.in/struggle/ (a sub-page)",
+   "proposed": "https://merakifoundation.in/",
+   "proof": "SocEnt Portfolio row.",
+   "note": "The proposed value is the same site's home page."
+  },
+  {
+   "org": "ORG-012",
+   "name": "Pi Jam",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "pijam.org",
+   "proposed": "https://thepijam.org",
+   "proof": "SocEnt Portfolio row; Donor and Entity Details > Accelerator, A4 row."
+  },
+  {
+   "org": "ORG-123",
+   "name": "Polygnan",
+   "type": "two_sheets",
+   "field": "founders",
+   "current": "Chandana Shivanand, Prajwal Rajendra Prasad",
+   "proposed": "Budanur Chandana, Prajwal Rajendra Prasad",
+   "proof": "N/12 > MoU's > Polygnan Foundation_MOU.docx; Polygnan Foundation grant disbursement letter .pdf (signed by Budanur Chandana).",
+   "note": "Probably the same person under two name forms; use one."
+  },
+  {
+   "org": "ORG-123",
+   "name": "Polygnan",
+   "type": "name",
+   "field": "display_name",
+   "current": "Polygnan",
+   "proposed": "Polygnan Foundation",
+   "proof": "N/12 > MoU's; Grant Disbursement Letters; N12 cohort book final.pdf."
+  },
+  {
+   "org": "ORG-040",
+   "name": "Shiksharth",
+   "type": "two_sheets",
+   "field": "headquarters",
+   "current": "Chhattisgarh",
+   "proposed": "Lucknow, Uttar Pradesh",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N/3."
+  },
+  {
+   "org": "ORG-092",
+   "name": "Srujna",
+   "type": "two_sheets",
+   "field": "founders",
+   "current": "Jyotika Sehra, Vaishali Gandhi",
+   "proposed": "Jyotika Bhatia, Vaishali Gandhi",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 9."
+  },
+  {
+   "org": "ORG-002",
+   "name": "Sukhibhava / Uninhibited",
+   "type": "two_sheets",
+   "field": "legal_name",
+   "current": "Uninhibited (formerly Sukhibhava Foundation); legal name not confirmed",
+   "proposed": "Gramin Vikas Samiti",
+   "proof": "SocEnt Portfolio row; Donor and Entity Details > Accelerator, A1 ('Sukhibhava (Gramin Vikas Samiti)') and A2 Scale ('Sukhibhava') rows.",
+   "note": "Pick one name and one legal name for all sheets."
+  },
+  {
+   "org": "ORG-002",
+   "name": "Uninhibited (formerly Sukhibhava Foundation)",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "LinkedIn company page (website sheet)",
+   "proposed": null,
+   "proof": "SocEnt Portfolio row.",
+   "note": "The master register already has uninhibited.org.in, which the dashboard uses. Only the website sheet needs correcting."
+  },
+  {
+   "org": "ORG-089",
+   "name": "Tip Sessions / Baeru",
+   "type": "two_sheets",
+   "field": "duplicate",
+   "current": "Contact list has a Cohort 9 'Tip Sessions' row (Divya Hegde, tipsessions.org); the portfolio sheet has Baeru Collective with the same founder.",
+   "proposed": null,
+   "proof": "Contact Details > Incubator, Cohort 9, row 10; SocEnt Portfolio row for Baeru Collective.",
+   "note": "The register gives Baeru's legal name as TIP Sessions Charitable Trust, so the Tip Sessions row is most likely Baeru's legal entity under its old name, not a separate organisation. Decide and remove the stray row."
+  },
+  {
+   "org": "ORG-045",
+   "name": "Sensing Local",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "sensinglocal.org",
+   "proposed": "https://sensinglocal.in",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N/3."
+  },
+  {
+   "org": "ORG-045",
+   "name": "Sensing Local",
+   "type": "blank",
+   "field": "founders",
+   "current": "No founders recorded",
+   "proposed": null,
+   "proof": "Contact Details > Incubator, Cohort N/3 names two founders.",
+   "note": "Copy the two founders from the contact list."
+  },
+  {
+   "org": "ORG-110",
+   "name": "Ava Creations Social Impact Foundation",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "avafoundation.co.in (website sheet; the dashboard shows none)",
+   "proposed": "https://avacreations.co.in",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 11."
+  },
+  {
+   "org": "ORG-111",
+   "name": "Barabari Collective",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "barabariproject.org",
+   "proposed": "https://barabaricollective.org",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 11."
+  },
+  {
+   "org": "ORG-077",
+   "name": "Esther",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "estherproject.ngo",
+   "proposed": "https://esther.org.in",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N8."
+  },
+  {
+   "org": "ORG-106",
+   "name": "Project Deep",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "projectdeep.org",
+   "proposed": "https://project-deep.org",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 10.",
+   "note": "One of the two does not resolve."
+  },
+  {
+   "org": "ORG-086",
+   "name": "Watavaran",
+   "type": "two_sheets",
+   "field": "website",
+   "current": "waatavaran.org",
+   "proposed": "https://waatavaran.in",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N8."
+  },
+  {
+   "org": "ORG-086",
+   "name": "Watavaran",
+   "type": "name",
+   "field": "display_name",
+   "current": "Watavaran",
+   "proposed": "Waatavaran",
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N8; both website addresses and the legal name spell it Waatavaran."
+  },
+  {
+   "org": "ORG-118",
+   "name": "Akam Foundation",
+   "type": "call",
+   "field": "founder_gender",
+   "current": "Women",
+   "proposed": "GSM",
+   "proof": "N12 cohort book final.pdf, cohort snapshot page (one gender- and sexual-minority-led organisation in N/12); SocEnt Portfolio row.",
+   "note": "Akam is the only candidate. If it is Akam, the label should change. The team has already confirmed one trans founder, which the dashboard counts."
+  },
+  {
+   "org": "ORG-144",
+   "name": "Openlinks Foundation",
+   "type": "blank",
+   "field": "profile",
+   "current": "Every field empty except the name",
+   "proposed": null,
+   "proof": "SocEnt Portfolio, last block of rows.",
+   "note": "Fill founders, year, headquarters, sector, website and cohort, or take the row out."
+  },
+  {
+   "org": "ORG-026",
+   "name": "BillionBricks",
+   "type": "blank",
+   "field": "headquarters",
+   "current": "No headquarters",
+   "proposed": null,
+   "proof": "SocEnt Portfolio row."
+  },
+  {
+   "org": "ORG-026",
+   "name": "BillionBricks",
+   "type": "name",
+   "field": "display_name",
+   "current": "'Buidling Bricks' in the contact list",
+   "proposed": null,
+   "proof": "Contact Details > Incubator, Cohort N/2.",
+   "note": "Correct the spelling in the contact list. The dashboard already uses BillionBricks."
+  },
+  {
+   "org": "ORG-048",
+   "name": "Suvita",
+   "type": "blank",
+   "field": "headquarters",
+   "current": "No headquarters",
+   "proposed": null,
+   "proof": "SocEnt Portfolio row."
+  },
+  {
+   "org": "ORG-071",
+   "name": "Manush Labs",
+   "type": "blank",
+   "field": "headquarters",
+   "current": "No headquarters",
+   "proposed": null,
+   "proof": "SocEnt Portfolio row."
+  },
+  {
+   "org": "ORG-097",
+   "name": "Ahara",
+   "type": "blank",
+   "field": "website",
+   "current": "\"-\"",
+   "proposed": null,
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 10 (NA).",
+   "note": "The dashboard now shows 'not recorded' instead of a broken link."
+  },
+  {
+   "org": "ORG-044",
+   "name": "Dakshas",
+   "type": "blank",
+   "field": "website",
+   "current": "\"-\"",
+   "proposed": "https://thoseinneed.in",
+   "proof": "SocEnt Portfolio row; the contact list has thoseinneed.in."
+  },
+  {
+   "org": "ORG-116",
+   "name": "Sarvodaya Social Development Foundation",
+   "type": "blank",
+   "field": "website",
+   "current": "\"-\"",
+   "proposed": "https://sarvodayasdf.com",
+   "proof": "SocEnt Portfolio row; the contact list has sarvodayasdf.com."
+  },
+  {
+   "org": "ORG-134",
+   "name": "Samagra Empowerment Foundation",
+   "type": "blank",
+   "field": "listing",
+   "current": "Not on the portfolio website sheet",
+   "proposed": null,
+   "proof": "Donor and Entity Details > Accelerator, A1 (Cisco); Contact Details > Accelerator, 2019 block.",
+   "note": "A funded accelerator organisation: add a row to the website sheet, or note why it is left out."
+  },
+  {
+   "org": "ORG-134",
+   "name": "Samagra Empowerment Foundation",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "sukhibhava.homerun.co (Sukhibhava's site, in Donor and Entity Details)",
+   "proposed": null,
+   "proof": "Donor and Entity Details > Accelerator, A1 block.",
+   "note": "Looks copied down from the row above. Sukhibhava's own row has no website."
+  },
+  {
+   "org": "ORG-009",
+   "name": "Sushrat Foundation",
+   "type": "blank",
+   "field": "listing",
+   "current": "In the contact list (Cohort N1) but not on the portfolio sheet; no website or email",
+   "proposed": null,
+   "proof": "Contact Details > Incubator, Cohort N1."
+  },
+  {
+   "org": "ORG-054",
+   "name": "One Step Forward Foundation",
+   "type": "blank",
+   "field": "listing",
+   "current": "In the contact list (Cohort N/T3) but not on the portfolio sheet",
+   "proposed": null,
+   "proof": "Contact Details > Incubator, Cohort N/T3.",
+   "note": "Also worth checking: the register gives Project Deep's legal name as One Step Forward Foundation, so these may be the same entity."
+  },
+  {
+   "org": "ORG-069",
+   "name": "Ground Data",
+   "type": "blank",
+   "field": "listing",
+   "current": "In the contact list (Cohort N/7) but not on the portfolio sheet",
+   "proposed": null,
+   "proof": "Contact Details > Incubator, Cohort N7."
+  },
+  {
+   "org": "ORG-112",
+   "name": "Launch Girls",
+   "type": "blank",
+   "field": "donor",
+   "current": "No donor on its A/7 accelerator row",
+   "proposed": null,
+   "proof": "Donor and Entity Details > Accelerator, A7 block."
+  },
+  {
+   "org": "ORG-106",
+   "name": "Project Deep",
+   "type": "blank",
+   "field": "donor",
+   "current": "No donor on its A/7 accelerator row",
+   "proposed": null,
+   "proof": "Donor and Entity Details > Accelerator, A7 block."
+  },
+  {
+   "org": "ORG-089",
+   "name": "Baeru Collective",
+   "type": "blank",
+   "field": "donor",
+   "current": "No donor on its A/7 accelerator row",
+   "proposed": null,
+   "proof": "Donor and Entity Details > Accelerator, A7 block."
+  },
+  {
+   "org": "ORG-093",
+   "name": "Sol's Arc",
+   "type": "blank",
+   "field": "donor",
+   "current": "No donor on its A/7 accelerator row",
+   "proposed": null,
+   "proof": "Donor and Entity Details > Accelerator, A7 block."
+  },
+  {
+   "org": "ORG-079",
+   "name": "Netri",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "LinkedIn company page",
+   "proposed": "https://netri.co",
+   "proof": "SocEnt Portfolio row; the contact list has netri.co."
+  },
+  {
+   "org": "ORG-104",
+   "name": "Pleqsus",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "LinkedIn company page",
+   "proposed": null,
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort 10 (NA).",
+   "note": "The organisation's own site, or blank."
+  },
+  {
+   "org": "ORG-003",
+   "name": "Saarthi",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "LinkedIn company page",
+   "proposed": "https://saarthiapp.com",
+   "proof": "SocEnt Portfolio row; the contact list and Donor and Entity Details both use saarthiapp.com."
+  },
+  {
+   "org": "ORG-032",
+   "name": "Thatmate",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "LinkedIn company page",
+   "proposed": null,
+   "proof": "SocEnt Portfolio row; Contact Details > Incubator, Cohort N/T2 (no website, no email).",
+   "note": "The organisation's own site, or blank."
+  },
+  {
+   "org": "ORG-051",
+   "name": "Humsafer Driver Safety Foundation",
+   "type": "wrong_link",
+   "field": "website",
+   "current": "goodmind.in/about-us (another organisation's page)",
+   "proposed": "https://humsafer.ngo",
+   "proof": "SocEnt Portfolio row; the contact list has humsafer.ngo."
+  },
+  {
+   "org": "ORG-100",
+   "name": "I Stem",
+   "type": "name",
+   "field": "display_name",
+   "current": "I-Stem (register) / I Stem (portfolio sheet and contact list)",
+   "proposed": null,
+   "proof": "SocEnt Portfolio; Contact Details > Incubator, Cohort 10; alumni tracker ('I-Stem (Inclusive STEM)').",
+   "note": "Use one name."
+  },
+  {
+   "org": "ORG-005",
+   "name": "NavGurukul",
+   "type": "name",
+   "field": "display_name",
+   "current": "NavGurukul",
+   "proposed": null,
+   "proof": "SocEnt Portfolio; Contact Details > Incubator, Cohort N1 and the alumni tracker ('Navgurukul').",
+   "note": "Use one name. The dashboard uses NavGurukul."
+  },
+  {
+   "org": "ORG-133",
+   "name": "Transform Schools",
+   "type": "name",
+   "field": "display_name",
+   "current": "Transform Schools",
+   "proposed": null,
+   "proof": "SocEnt Portfolio; Donor and Entity Details > Accelerator, A1 and A2 rows ('Transform (People for Action)').",
+   "note": "One name, with the legal name in brackets if that is what People for Action is. The register gives the legal name as The Transform Trust."
+  },
+  {
+   "org": "ORG-066",
+   "name": "Rocket Learning",
+   "type": "name",
+   "field": "display_name",
+   "current": "Ekho Foundation (Rocket Learning)",
+   "proposed": "Rocket Learning",
+   "proof": "SocEnt Portfolio ('Rocket Learning'); Contact Details > Incubator, Cohort N7 ('Ekho Foundation (Rocket Learning)').",
+   "note": "Ekho Foundation stays as the legal name."
+  },
+  {
+   "org": "ORG-057",
+   "name": "Farmers for Forests",
+   "type": "name",
+   "field": "display_name",
+   "current": "Farmer 4 Forests",
+   "proposed": "Farmers for Forests",
+   "proof": "SocEnt Portfolio ('Farmers for Forests'); Contact Details > Incubator, Cohort N7 ('Farmer 4 Forests'); Donor and Entity Details > Accelerator A4/A5 ('Farmers4Forest')."
+  },
+  {
+   "org": "ORG-063",
+   "name": "MakerGhat",
+   "type": "name",
+   "field": "display_name",
+   "current": "MakerGhat",
+   "proposed": null,
+   "proof": "SocEnt Portfolio; Contact Details > Incubator, Cohort N7 ('Maker Ghat').",
+   "note": "Use one name. The dashboard uses MakerGhat."
+  },
+  {
+   "org": "ORG-064",
+   "name": "MOWO",
+   "type": "name",
+   "field": "display_name",
+   "current": "Mowo Social Initiatives",
+   "proposed": "MOWO",
+   "proof": "SocEnt Portfolio ('MOWO'); Contact Details > Incubator, Cohort N7 ('Mowo Social Initiatives')."
+  },
+  {
+   "org": "ORG-125",
+   "name": "Samavesh Action for Impact",
+   "type": "call",
+   "field": "year_founded",
+   "current": "2011",
+   "proposed": "2021",
+   "proof": "N/12 > MoU's > Samavesh Action for Impact_MOU.docx (Action for Impact Foundation incorporated 2021).",
+   "note": "Keep 2011 if that is when the work started (as with EduAccess); otherwise use 2021."
+  },
+  {
+   "org": "ORG-122",
+   "name": "Panaah Communities",
+   "type": "call",
+   "field": "year_founded",
+   "current": "2021",
+   "proposed": "2023",
+   "proof": "Panaah's July 2026 Catalysts for Change submission ('founded in 2023 and incorporated in 2023'); MoU CIN U85500PN2023NPL220500.",
+   "note": "Found while applying the audit's Panaah fixes; not in the audit itself. 2021 may have been Online Saathi's year."
+  }
+ ],
+ "portfolio": [
+  {
+   "problem": "How many orgs we support",
+   "now": "Five different totals: 126 (Key Metrics, incubator orgs funded), 148 (Key Metrics, unique orgs funded), 117 (N/12 cohort book, nonprofits incubated), 148 (D/1 2026-27 cohort book, social enterprises supported), 131 (portfolio website sheet).",
+   "should": "Pick one definition and use it everywhere with its date. The dashboard counts 153 unique organisations in the master register, the agreed definition.",
+   "proof": "Key Metrics > Summary; the^delta incubator cohort book 2026-27.pdf; N12 cohort book final.pdf; SocEnt Portfolio tab."
+  },
+  {
+   "problem": "\"Unique orgs funded: 148\" is not unique",
+   "now": "148 = 126 + 13 + 1 + 4 + 4 across five programmes, so organisations in more than one programme are counted twice.",
+   "should": "Compute the real unique count or label it as a sum. The dashboard's funded count (144) is unique.",
+   "proof": "Key Metrics > Summary, orgs funded block and footnote."
+  },
+  {
+   "problem": "Broken formulas in the Key Metrics summary",
+   "now": "12 cells show #REF! (unresolved sheet name 'Impact') in the bright sparks, funding and annual funds raised rows.",
+   "should": "Repair or remove them before anyone reads these numbers. The dashboard does not use these cells.",
+   "proof": "Key Metrics > Summary."
+  },
+  {
+   "problem": "Stray numbers in the Key Metrics summary",
+   "now": "6590963 in '% of total orgs', 14210737 in '% of total grants made' and 20801700 in '# orgs closed', all in the Meri Mitti column.",
+   "should": "Clear the stray values.",
+   "proof": "Key Metrics > Summary, Meri Mitti column."
+  },
+  {
+   "problem": "Accelerator grant multiplier",
+   "now": "80x for the accelerator against 9.94x for the incubator.",
+   "should": "Check it before it goes outside the team. The dashboard shows only the incubator multiplier.",
+   "proof": "Key Metrics > Summary, Grant multiplier row."
+  },
+  {
+   "problem": "Selectivity rate",
+   "now": "2.15% in Key Metrics, 2.01% in the D/1 cohort book, 1.67% for N/12 in its own book.",
+   "should": "Decide which basis each number uses and label it.",
+   "proof": "Key Metrics > Summary; cohort books."
+  },
+  {
+   "problem": "No legal name, MoU date or grant amount field",
+   "now": "The portfolio sheet has none of the three. Per-org amounts exist only in grant letters (₹10 lakh tranches) and the contact list (₹15–20 lakh, cohorts 9–11 only).",
+   "should": "Add the three fields.",
+   "proof": "SocEnt Portfolio; Grant Disbursement Letters; Contact Details > Incubator."
+  },
+  {
+   "problem": "'Signed MoU' column is empty",
+   "now": "'signed mou with aic ncore' is empty for all 107 incubator rows except one cell ('del', Gramshree row).",
+   "should": "Fill it from the signed MoUs, or delete it.",
+   "proof": "Donor and Entity Details > Incubator, column G."
+  },
+  {
+   "problem": "Contact list header does not match its contents",
+   "now": "The tab says '81 operational incubator orgs / 90 total unique orgs' but lists 106 orgs.",
+   "should": "Update the header or the list.",
+   "proof": "Contact Details > Incubator, cell B1."
+  },
+  {
+   "problem": "Phone numbers in the Location column",
+   "now": "18 orgs, mostly N/7 and N/8: Alokit, D K Health Access, EkiBeki, Ekho Foundation (Rocket Learning), Farmer 4 Forests, Gramhal, Ground Data, India & Bharat Together, Indian School of Democracy, Khetee, Labhya, Maker Ghat, Manush Labs, Mowo, Raised Lines, Skilled Samaritan, The Unifly collective, VigyanShaala.",
+   "should": "Replace with the place.",
+   "proof": "Contact Details > Incubator, Location column."
+  },
+  {
+   "problem": "Grants disbursed missing for most orgs",
+   "now": "Blank for 70 of 106 orgs: every org in cohorts N/1 to N/8.",
+   "should": "Fill from the grant records, or say it is not tracked for older cohorts. The dashboard uses the grant tracker instead.",
+   "proof": "Contact Details > Incubator, Grants Disbursed column."
+  },
+  {
+   "problem": "Cohorts N/12 and D/1 are absent from the contact list",
+   "now": "The list stops at Cohort 11. The nine N/12 and five D/1 orgs have no contact, phone or email anywhere.",
+   "should": "Add them.",
+   "proof": "Contact Details > Incubator; N/12 and D/1 org folders."
+  },
+  {
+   "problem": "Stray row at the end of Cohort 9",
+   "now": "A row with 'T' in the name column and 'Vid' in the thematic column.",
+   "should": "Delete it.",
+   "proof": "Contact Details > Incubator, end of the Cohort 9 block."
+  },
+  {
+   "problem": "Tracker names",
+   "now": "Four of 18 tracker orgs are named differently from the portfolio sheet: Baeru Foundation, I-Stem (Inclusive STEM), Navgurukul, Mantra4change.",
+   "should": "Match the tracker to the sheet.",
+   "proof": "Alumni feedback outreach tracker > Tracker tab."
+  },
+  {
+   "problem": "Cohort D/1 is not in the master register",
+   "now": "The D/1 cohort book lists five organisations, but the master register has no D/1 cohort, so the dashboard's cohort table cannot show it.",
+   "should": "Add D/1 and its organisations to the register.",
+   "proof": "the^delta incubator cohort book 2026-27.pdf; master register COHORT TIMELINE."
+  },
+  {
+   "problem": "Cohort dates disagree between sources",
+   "now": "The register's cohort timeline puts N/1 at May–Jul 2019; the contact list's headers give a graduation of Apr'18 for N1; public press coverage puts N/1 at Sep 2017 – Mar 2018. N/T1, N/T2, N/T3 and N/7 have no start or end date in the register.",
+   "should": "Agree one cohort list with start and end dates. The dashboard shows the register's dates only, as decided on 11 Dec 2026.",
+   "proof": "Master register COHORT TIMELINE; Contact Details headers."
+  }
+ ],
+ "feedback": [
+  {
+   "point": "Catalytic capital unlocked should be the main number on the overview tab.",
+   "status": "done",
+   "how": "The overview's headline is now catalytic capital: ₹136.05 Cr, from Subhashree's table of 11 Dec 2026, flagged as awaiting confirmation of five points."
+  },
+  {
+   "point": "The programme-wise view should switch by programme, not by sector.",
+   "status": "done",
+   "how": "The buttons at the top of every tab now switch programme. Sector moved into the filter row."
+  },
+  {
+   "point": "Standardise numbers: one unit, two decimals, a dollar conversion with its date.",
+   "status": "done",
+   "how": "Money is in ₹ crore to two decimals everywhere, with US$ at the RBI reference rate and its date."
+  },
+  {
+   "point": "One sector per organisation, with a 'see also' list for related sectors.",
+   "status": "done",
+   "how": "Each organisation counts in one sector (the Catalysts for Change sector; 'provisional' for the 67 without a Catalysts profile). Sectors an organisation also ticked in its July 2026 submission appear as 'see also', never in sector totals."
+  },
+  {
+   "point": "Remove the 'per rupee' section and the 'number of states' section from the impact tab.",
+   "status": "done",
+   "how": "'What every ₹1 granted has led to' and the 'states reached' tile and count are removed."
+  },
+  {
+   "point": "Show the incubator grant multiplier against the incubator cohort, not codes like N/1.",
+   "status": "done",
+   "how": "Cohorts are labelled by name and dates from the register's cohort timeline; codes are shown small beside them."
+  },
+  {
+   "point": "Every cohort as a row with code, dates and number of organisations, clickable.",
+   "status": "done",
+   "how": "A cohort table on the overview. Dates come from the register only; where it has none the table says so."
+  },
+  {
+   "point": "A bi-annual alumni form.",
+   "status": "parked",
+   "how": "Skipped for now, as decided on 11 Dec 2026."
+  },
+  {
+   "point": "Filter by funder, and by programme participant segment.",
+   "status": "done",
+   "how": "Funder comes from the donor on each grant. Participant groups are filled only where a cohort book or the Catalysts for Change book names them, with the words shown as evidence."
+  },
+  {
+   "point": "First-cheque tracking (point 2) and ecosystem connections (point 6).",
+   "status": "parked",
+   "how": "Parked at Subhashree's request on 11 Dec 2026. The first-cheque tile is removed from the overview until the data is agreed."
+  }
+ ]
+}

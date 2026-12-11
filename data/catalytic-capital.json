@@ -1,0 +1,435 @@
+{
+ "_about": "Catalytic capital: 'total funds raised by the^delta to support organisations' (Subhashree's definition, 11 Dec 2026). The table she sent, unchanged. The headline follows the Collection (INR) column. Points awaiting her confirmation are listed under 'open'.",
+ "source": "Table sent by Subhashree Dutta, 11 Dec 2026 (recorded in the 11 Dec 2026 data audit)",
+ "stated_total": 1360473397,
+ "open": [
+  "The four TNF rows carry two very different amounts (Omidyar 2,50,000 vs 2,00,00,000; State Street 8,13,450 vs 6,50,76,000; Fossil 70,000 vs 56,00,000; Skoll 5,00,000 vs 4,00,00,000). The total uses the second; on the first it would be ₹123.14 Cr, ₹12.90 Cr lower.",
+  "Eight rows above the total have no entity and no donor detail; one is 'Target 40,00,000' while the list already has 'Target Ncore 60,00,000'.",
+  "Nine rows (26 to 34) carry a 'Dr' suffix, including 2,83,529.10 on Milap Passthrough. They are counted at face value; whether they are collections or adjustments is not stated.",
+  "Possible duplicates: Aakash (1.1 Cr and 0.4 Cr), CGI NCore (1 Cr twice), KPMG - VE (20 lakh twice), Sabre (35.8 lakh and 58 lakh), Meta CSI 25 (12.91 Cr in the list and 16.29 Cr at the bottom). Confirm they are separate receipts.",
+  "The table does not say which sheet or ledger it comes from."
+ ],
+ "rows": [
+  {
+   "sn": 1,
+   "entity": "NLF",
+   "donor": "Aakash Educational Services Limited",
+   "amount": 11000000.0
+  },
+  {
+   "sn": 2,
+   "entity": "NLF",
+   "donor": "Aakash Educational Services Limited 2",
+   "amount": 4000000.0
+  },
+  {
+   "sn": 3,
+   "entity": "NLF",
+   "donor": "Arghyam CSI",
+   "amount": 4000000.0
+  },
+  {
+   "sn": 4,
+   "entity": "NLF",
+   "donor": "CGI NCore",
+   "amount": 10000000.0
+  },
+  {
+   "sn": 5,
+   "entity": "NLF",
+   "donor": "CGI NCore 2",
+   "amount": 10000000.0
+  },
+  {
+   "sn": 6,
+   "entity": "NLF",
+   "donor": "Cisco - N Core 2",
+   "amount": 25800000.0
+  },
+  {
+   "sn": 7,
+   "entity": "NLF",
+   "donor": "Cisco NCore 3",
+   "amount": 23568558.0
+  },
+  {
+   "sn": 8,
+   "entity": "NLF",
+   "donor": "Facebook - Ncore 1",
+   "amount": 23000000.0
+  },
+  {
+   "sn": 9,
+   "entity": "NLF",
+   "donor": "Facebook - Ncore 2",
+   "amount": 30980000.0
+  },
+  {
+   "sn": 10,
+   "entity": "NLF",
+   "donor": "Facebook - Ncore 4",
+   "amount": 58076800.0
+  },
+  {
+   "sn": 11,
+   "entity": "NLF",
+   "donor": "HCL Foundation - NCore",
+   "amount": 8080000.0
+  },
+  {
+   "sn": 12,
+   "entity": "NLF",
+   "donor": "Mphasis CSI 24",
+   "amount": 20000000.0
+  },
+  {
+   "sn": 13,
+   "entity": "NLF",
+   "donor": "Mphasis F1 Foundation CSI",
+   "amount": 153000000.0
+  },
+  {
+   "sn": 14,
+   "entity": "NLF",
+   "donor": "Mphasis NCore 1",
+   "amount": 22185000.0
+  },
+  {
+   "sn": 15,
+   "entity": "NLF",
+   "donor": "Bajaj Finance Limited NCore",
+   "amount": 10000000.0
+  },
+  {
+   "sn": 16,
+   "entity": "NLF",
+   "donor": "Facebook - Ncore 3",
+   "amount": 39035000.0
+  },
+  {
+   "sn": 17,
+   "entity": "NLF",
+   "donor": "Facebook Ncore 5",
+   "amount": 84430900.0
+  },
+  {
+   "sn": 18,
+   "entity": "NLF",
+   "donor": "Meta CSI 25",
+   "amount": 129141299.0
+  },
+  {
+   "sn": 19,
+   "entity": "NLF",
+   "donor": "Sabre - NCore 2",
+   "amount": 3580000.0
+  },
+  {
+   "sn": 20,
+   "entity": "NLF",
+   "donor": "Sabre - NCore 3",
+   "amount": 5800000.0
+  },
+  {
+   "sn": 21,
+   "entity": "NLF",
+   "donor": "Space Matrix CSI 2",
+   "amount": 1000000.0
+  },
+  {
+   "sn": 22,
+   "entity": "NLF",
+   "donor": "Target Ncore",
+   "amount": 6000000.0
+  },
+  {
+   "sn": 23,
+   "entity": "NLF",
+   "donor": "ATE Chandra Foundation Ncore",
+   "amount": 200000.0
+  },
+  {
+   "sn": 24,
+   "entity": "NLF",
+   "donor": "Book A Smile N Core",
+   "amount": 6000000.0
+  },
+  {
+   "sn": 25,
+   "entity": "NLF",
+   "donor": "Dr. Reddy's Foundation N/Core",
+   "amount": 1000000.0
+  },
+  {
+   "sn": 26,
+   "entity": "NLF",
+   "donor": "Cisco LFE Ncore",
+   "amount": 9795137.0,
+   "dr": true
+  },
+  {
+   "sn": 27,
+   "entity": "NLF",
+   "donor": "DE Shaw NCore",
+   "amount": 2705000.0,
+   "dr": true
+  },
+  {
+   "sn": 28,
+   "entity": "NLF",
+   "donor": "Educational Initiatives - Passthrough",
+   "amount": 800000.0,
+   "dr": true
+  },
+  {
+   "sn": 29,
+   "entity": "NLF",
+   "donor": "FNF India",
+   "amount": 5838000.0,
+   "dr": true
+  },
+  {
+   "sn": 30,
+   "entity": "NLF",
+   "donor": "Milap Passthrough",
+   "amount": 283529.1,
+   "dr": true
+  },
+  {
+   "sn": 31,
+   "entity": "NLF",
+   "donor": "OPUS Software Solutions Private Limited",
+   "amount": 1000000.0,
+   "dr": true
+  },
+  {
+   "sn": 32,
+   "entity": "NLF",
+   "donor": "Pepsico Global Business Passthrough",
+   "amount": 300000.0,
+   "dr": true
+  },
+  {
+   "sn": 33,
+   "entity": "NLF",
+   "donor": "ThoughtWorks",
+   "amount": 1092000.0,
+   "dr": true
+  },
+  {
+   "sn": 34,
+   "entity": "NLF",
+   "donor": "HSBC EDPI Ncore",
+   "amount": 2700000.0,
+   "dr": true
+  },
+  {
+   "sn": 35,
+   "entity": "NLF",
+   "donor": "ID Insight India Pvt Ltd Ncore",
+   "amount": 1000000.0
+  },
+  {
+   "sn": 36,
+   "entity": "NLF",
+   "donor": "Pentacap Advisors Pvt Ltd Ncore",
+   "amount": 810185.0
+  },
+  {
+   "sn": 37,
+   "entity": "NLF",
+   "donor": "KPMG - VE",
+   "amount": 2000000.0
+  },
+  {
+   "sn": 38,
+   "entity": "NLF",
+   "donor": "KPMG - VE 25",
+   "amount": 2000000.0
+  },
+  {
+   "sn": 39,
+   "entity": "EP",
+   "donor": "Ashraya Hastha Trust",
+   "amount": 9775112.0
+  },
+  {
+   "sn": 40,
+   "entity": "EP",
+   "donor": "Balkrishna Industries Limited NCore",
+   "amount": 1900000.0
+  },
+  {
+   "sn": 41,
+   "entity": "EP",
+   "donor": "CISCO 2",
+   "amount": 35338000.0
+  },
+  {
+   "sn": 42,
+   "entity": "EP",
+   "donor": "DE Shaw India Private Limited",
+   "amount": 1200000.0
+  },
+  {
+   "sn": 43,
+   "entity": "EP",
+   "donor": "Ford Foundation",
+   "amount": 10925197.0
+  },
+  {
+   "sn": 44,
+   "entity": "EP",
+   "donor": "Greenlam Industries Limited",
+   "amount": 1758500.0
+  },
+  {
+   "sn": 45,
+   "entity": "EP",
+   "donor": "IRB Infrastructure Developers Limited",
+   "amount": 19310000.0
+  },
+  {
+   "sn": 46,
+   "entity": "EP",
+   "donor": "MERCEDES-BENZ RESEARCH AND DEVELOPM",
+   "amount": 4500000.0
+  },
+  {
+   "sn": 47,
+   "entity": "EP",
+   "donor": "Mphasis F1 Foundation",
+   "amount": 26349000.0
+  },
+  {
+   "sn": 48,
+   "entity": "EP",
+   "donor": "Omidyar Network Fund Inc",
+   "amount": 65765745.0
+  },
+  {
+   "sn": 49,
+   "entity": "EP",
+   "donor": "PNB Housing Finance Limited",
+   "amount": 340000.0
+  },
+  {
+   "sn": 50,
+   "entity": "EP",
+   "donor": "Ricard India Foundation",
+   "amount": 2309735.0
+  },
+  {
+   "sn": 51,
+   "entity": "EP",
+   "donor": "SITA DEVI MALHOTRA CHARITABLE TRUST",
+   "amount": 377100.0
+  },
+  {
+   "sn": 52,
+   "entity": "EP",
+   "donor": "ThoughtWorks Technologies (India) Pvt Limited",
+   "amount": 747600.0
+  },
+  {
+   "sn": 53,
+   "entity": "AIC",
+   "donor": "AIM 1",
+   "amount": 20000000.0
+  },
+  {
+   "sn": 54,
+   "entity": "AIC",
+   "donor": "AIM 2",
+   "amount": 31900000.0
+  },
+  {
+   "sn": 55,
+   "entity": "AIC",
+   "donor": "AIM 3",
+   "amount": 18000000.0
+  },
+  {
+   "sn": 56,
+   "entity": "AIC",
+   "donor": "HDFC Bank Limited CSI",
+   "amount": 9800000.0
+  },
+  {
+   "sn": 57,
+   "entity": "TNF",
+   "donor": "Omidyar Networks",
+   "amount": 20000000.0,
+   "altAmount": 250000.0
+  },
+  {
+   "sn": 58,
+   "entity": "TNF",
+   "donor": "State Street",
+   "amount": 65076000.0,
+   "altAmount": 813450.0
+  },
+  {
+   "sn": 59,
+   "entity": "TNF",
+   "donor": "Fossil Foundation -  CSI",
+   "amount": 5600000.0,
+   "altAmount": 70000.0
+  },
+  {
+   "sn": 60,
+   "entity": "TNF",
+   "donor": "Skoll",
+   "amount": 40000000.0,
+   "altAmount": 500000.0
+  },
+  {
+   "sn": null,
+   "entity": null,
+   "donor": "Target",
+   "amount": 4000000.0
+  },
+  {
+   "sn": null,
+   "entity": null,
+   "donor": "Straive",
+   "amount": 8000000.0
+  },
+  {
+   "sn": null,
+   "entity": null,
+   "donor": "Mphasis",
+   "amount": 19600000.0
+  },
+  {
+   "sn": null,
+   "entity": null,
+   "donor": "Parle",
+   "amount": 5000000.0
+  },
+  {
+   "sn": null,
+   "entity": null,
+   "donor": "FIS",
+   "amount": 4000000.0
+  },
+  {
+   "sn": null,
+   "entity": null,
+   "donor": "Bajaj",
+   "amount": 30500000.0
+  },
+  {
+   "sn": null,
+   "entity": null,
+   "donor": "AIM",
+   "amount": 15300000.0
+  },
+  {
+   "sn": null,
+   "entity": null,
+   "donor": "Meta CSI 25",
+   "amount": 162900000.0
+  }
+ ]
+}

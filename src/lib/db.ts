@@ -20,9 +20,13 @@ export async function getDb(): Promise<Db> {
        a few idle minutes). So: start a fresh client after any idle gap, give every query a time limit, and on a
        stalled or dropped connection rebuild the client and try once more. */
     const make = () => postgres(url, { prepare: false, max: 4, idle_timeout: 10, max_lifetime: 60 * 5, connect_timeout: 8, ssl: url.includes("localhost") ? false : "require" });
-    let sql = make(); let lastUsed = Date.now();
-    const reset = () => { const old = sql; sql = make(); old.end({ timeout: 0 }).catch(() => {}); };
-    const fresh = () => { if (Date.now() - lastUsed > 8000) reset(); lastUsed = Date.now(); };
+    /* One client at a time, numbered. Many queries run at once (the overview loads eight together), so when a
+       connection drops several of them fail together: only the first rebuilds the client (the others see the
+       number has moved on and simply retry on the new one), and the old client is closed gently, letting any
+       query still running on it finish instead of being cut off (that cut-off was the CONNECTION_DESTROYED error). */
+    let sql = make(); let gen = 0; let lastUsed = Date.now();
+    const reset = (seen: number) => { if (seen !== gen) return; const old = sql; sql = make(); gen++; old.end({ timeout: 5 }).catch(() => {}); };
+    const fresh = () => { if (Date.now() - lastUsed > 8000) reset(gen); lastUsed = Date.now(); };
     /* JSON parameters travel base64-encoded and are decoded by Postgres itself, so the driver can never
        re-encode them ("cannot call jsonb_to_recordset on a non-array"). */
     const prep = (text: string, params: unknown[]) => {
@@ -45,8 +49,11 @@ export async function getDb(): Promise<Db> {
     prod = {
       query: async (text, params = []) => {
         fresh();
-        try { return (await withLimit(run(sql, text, params))) as any[]; }
-        catch (e) { if (!retryable(e)) throw e; reset(); lastUsed = Date.now(); return (await withLimit(run(sql, text, params))) as any[]; }
+        for (let attempt = 0; ; attempt++) {
+          const seen = gen;
+          try { const r = (await withLimit(run(sql, text, params))) as any[]; lastUsed = Date.now(); return r; }
+          catch (e) { if (!retryable(e) || attempt >= 2) throw e; reset(seen); lastUsed = Date.now(); await new Promise(r => setTimeout(r, 150 * (attempt + 1))); }
+        }
       },
       /* imports run in one transaction and can take longer, so they get a fresh client but no per-query limit */
       tx: async fn => { fresh(); const r = await sql.begin(async t => fn({ query: async (text, params = []) => (await run(t, text, params)) as any[] })); lastUsed = Date.now(); return r as any; }

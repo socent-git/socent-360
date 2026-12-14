@@ -1,0 +1,4 @@
+{
+  "note": "Programme-level grant totals for programmes with no grant-by-grant record in the grant tracker. Used only when the tracker has no grants for that programme.",
+  "launchpad": { "amount": 6000000, "source": "Register › GRANT RECONCILIATION: Launchpad ₹0.60 Cr (from the old Overview dashboard; no organisation-level transaction detail in the grant tracker)" }
+}

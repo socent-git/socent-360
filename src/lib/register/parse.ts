@@ -130,7 +130,7 @@ export function parseRegister(buf: Buffer | ArrayBuffer | Uint8Array, opts: { fi
   });
   /* codes the timeline does not list; dates the team confirmed (data/cohort-dates.json) fill in where the register has none */
   for (const code of ["N/7", "N/T1", "N/T2", "N/T3"]) if (!cohorts.some(k => k.code === code)) { const t = (COHORT_DATES as any).incubator?.[code];
-    cohorts.push({ programme: "incubator", code, label: code, scheduleLabel: t ? `${t.label} · ${(COHORT_DATES as any).source}` : null, start: t?.start ?? null, end: t?.end ?? null, legacy: !t, sort: 0 }); }
+    cohorts.push({ programme: "incubator", code, label: code, scheduleLabel: t ? `${t.label} · ${t.source || (COHORT_DATES as any).source}` : null, start: t?.start ?? null, end: t?.end ?? null, legacy: !t, sort: 0 }); }
   cohorts.sort((a, b) => (a.programme === b.programme ? 0 : PROGRAMMES.findIndex(p => p.id === a.programme) - PROGRAMMES.findIndex(p => p.id === b.programme)) || Number(a.legacy) - Number(b.legacy) || String(a.start || "9999").localeCompare(String(b.start || "9999")) || a.code.localeCompare(b.code, "en", { numeric: true }));
   cohorts.forEach((k, i) => (k.sort = i + 1));
   const cohortExists = (p: string, code: string | null) => !!code && cohorts.some(k => k.programme === p && k.code === code);

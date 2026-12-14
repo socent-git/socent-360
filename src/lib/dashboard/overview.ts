@@ -2,6 +2,7 @@
 import { Data, Filters, Org, Subject, scope, grantsIn, anyFilter, val, all, sum, first, SECTORS, SECTOR_NAME, STATE_NAMES, options, cohortName, monthLabel, GROUP_LABEL, GROUPS } from "./data";
 import FX from "../../../data/fx.json";
 import CCJ from "../../../data/catalytic-capital.json";
+import PTOT from "../../../data/programme-totals.json";
 export const fx = { rate: (FX as any).inr_per_usd as number, date: (FX as any).date as string, label: (FX as any).label as string };
 
 export interface Tip { definition: string; source: string; period: string; coverage: string }
@@ -29,7 +30,7 @@ export const GM_COHORTS = ["N/1", "N/T1", "N/2", "N/T2", "N/3", "N/T3", "N/7", "
 export function cohortLabel(D: Data, programme: string, code: string) {
   const c = D.cohorts.find(x => x.programme === programme && x.code === code);
   const nm = c ? cohortName(c) : null;
-  return { name: nm ? nm.replace(/^Incubator cohort /, "cohort ").replace(/^Accelerator cohort /, "cohort ") : code, year: c?.start ? c.start.slice(0, 4) : null, code, start: monthLabel(c?.start || null), end: monthLabel(c?.end || null), named: !!nm };
+  return { name: nm ? nm.replace(/^Incubator cohort /, "cohort ").replace(/^Accelerator cohort /, "cohort ") : code, year: c?.start ? c.start.slice(0, 4) : null, startIso: c?.start || null, code, start: monthLabel(c?.start || null), end: monthLabel(c?.end || null), named: !!nm };
 }
 /* the organisations in a cohort: those the register links to it, plus those with a grant whose tracker row names it
    (N7 = N/7, A1 = A/1, Pragati "Cohort 2" = the second Pragati cohort). A grant counts in that one cohort only. */
@@ -64,6 +65,10 @@ export function computeOverview(D: Data, f: Filters) {
   const funded = new Set(g.map(x => x.orgId).filter(Boolean)).size;
   const capital = { total: T, streams, grants: g.length, orgsFunded: funded, donors: donors.size,
     tip: { definition: "Grant money the^delta paid to alumni organisations, summed across every disbursed grant.", source: "Grant tracker (FUNDING TXN AUDIT)", period: "All grants to date", coverage: `${g.length} grants · ${funded} organisations` } as Tip };
+  /* a programme with no grant-by-grant record (Launchpad): show the register's programme total, which can't be split by organisation, donor or cohort */
+  const pt: any = f.programme && !g.length ? (PTOT as any)[f.programme] : null;
+  if (pt && !Object.entries(f).some(([k, v]) => v && k !== "programme")) Object.assign(capital, { total: pt.amount, programmeOnly: true,
+    tip: { definition: "Grant money the^delta paid to organisations in this programme. The grant tracker has no grant-by-grant record for this programme, so this is the programme total recorded in the register; it can't be split by organisation, donor or cohort.", source: pt.source, period: "All grants to date", coverage: "Programme total only" } as Tip });
 
   /* catalytic capital: total funds raised by the^delta to support organisations (a portfolio total, never split by organisation) */
   /* read from the database; until the register is re-imported, fall back to the table bundled with the app so the tile is never ₹0 */
@@ -197,7 +202,7 @@ export function computeOverview(D: Data, f: Filters) {
 
   return {
     header: { importedAt: D.importedAt, fileName: D.fileName, total: D.orgs.length }, filters: f, filtered,
-    firstCheque, capital: { ...capital, usd: T / fx.rate }, catalytic, fx, supported, status, founders: foundersOut, raised: { ...raised, usd: raised.total * 1e7 / fx.rate }, participants, employees, multiplier: gmOut, awards,
+    firstCheque, capital: { ...capital, usd: capital.total / fx.rate }, catalytic, fx, supported, status, founders: foundersOut, raised: { ...raised, usd: raised.total * 1e7 / fx.rate }, participants, employees, multiplier: gmOut, awards,
     groups: { list: groups, known: groupsKnown, tip: { definition: "Who alumni programmes serve, filled only where a cohort book or the Catalysts for Change book names the group; the words are kept as evidence on each profile. An organisation can serve several groups.", source: "Cohort books; Catalysts for Change book (profiles and July 2026 submissions)", period: "As written in the books", coverage: `${groupsKnown} of ${orgs.length} organisations named a group` } as Tip },
     cohortTable,
     journey, maps, sectors, sectorsMeta, donors: topDonors.slice(0, 6).map(([d, v]) => ({ donor: d, value: v })), topDonorShare: T && topDonors[0] ? topDonors[0][1] / T : null, topDonor: topDonors[0]?.[0] || null,

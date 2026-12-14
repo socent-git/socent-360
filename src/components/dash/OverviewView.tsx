@@ -24,7 +24,7 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
   const progName = d.options.programme.find((p: any) => p.value === f.programme)?.label || "this programme";
   const coh = f.programme ? (d.cohortTable || []).filter((x: any) => x.programmeId === f.programme) : [];
   const tree = [...d.sectors].filter((s: any) => s.n).sort((a: any, b: any) => b.n - a.n);
-  const inc = d.cohorts.incubator.filter((x: any) => x.multiplier != null);
+  const inc = d.cohorts.incubator.filter((x: any) => x.multiplier != null).map((x: any, i: number) => ({ ...x, _i: i })).sort((a: any, b: any) => String(a.startIso || "9999").localeCompare(String(b.startIso || "9999")) || a._i - b._i);
   const mxM = Math.max(1, ...inc.map((x: any) => x.multiplier));
   const ct = d.cohortTable || [];
   const mxC = Math.max(1, ...ct.map((x: any) => x.multiplier || 0));
@@ -40,7 +40,7 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
     <St tip={d.participants.tip} k="programme participants" v={big(d.participants.total, true)} s="life to date" />
     <St tip={d.employees.tipFt} k="employees" v={n0(d.employees.ft)} s={`full-time · + ${n0(d.employees.pt)} part-time`} />
     {!f.programme || f.programme === "incubator" ? <St tip={d.multiplier.tip} k="grant multiplier" v={d.multiplier.value != null ? `${d.multiplier.value.toFixed(2)}x` : "—"} red s="incubator · raised per ₹1 granted" />
-      : <St tip={c.tip} k="grant per organisation" v={avgGrant != null ? cr(avgGrant) : "—"} s={`average across ${plural(c.orgsFunded, "organisation")}`} />}
+      : <St tip={c.tip} k="grant per organisation" v={avgGrant != null ? cr(avgGrant) : "—"} s={c.programmeOnly ? "not recorded by organisation" : `average across ${plural(c.orgsFunded, "organisation")}`} />}
     <St tip={d.awards.tip} k="awards" v={n0(d.awards.total)} s={`won by ${plural(d.awards.orgs, "organisation")}`} />
     <St tip={d.firstCheque.tip} k="first cheque" v="—" grey s="needs one field in the register" />
   </>;
@@ -65,10 +65,10 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
       <St tip={c.tip} k="grants disbursed" v={cr(c.total)} red s={<>{usd(c.total)}<br />{n0(c.grants)} grants · <span className="lk" onClick={e => { e.stopPropagation(); open("funded"); }}>{plural(c.orgsFunded, "organisation")}</span></>} />
       {tiles}
     </Panel>
-    : <Panel hero={<Hero tip={c.tip} k={`grants disbursed · ${progName.toLowerCase()}`} v={cr(c.total)} s={<>{usd(c.total)} · {n0(c.grants)} grants to <span className="lk" onClick={() => open("funded")}>{plural(c.orgsFunded, "organisation")}</span></>}
+    : <Panel hero={<Hero tip={c.tip} k={`grants disbursed · ${progName.toLowerCase()}`} v={cr(c.total)} s={c.programmeOnly ? <>{usd(c.total)} · programme total · the grant tracker has no grant-by-grant record for this programme</> : <>{usd(c.total)} · {n0(c.grants)} grants to <span className="lk" onClick={() => open("funded")}>{plural(c.orgsFunded, "organisation")}</span></>}
         rows={(stages.length > 1 ? stages.map((j: any) => ({ label: `${j.stage.toLowerCase()} · ${plural(j.orgs, "organisation")}`, value: j.amount, text: cr(j.amount), onClick: () => open("stage", j.key) }))
           : d.donors.slice(0, 5).map((x: any) => ({ label: x.donor, value: x.value, text: cr(x.value), onClick: () => set("funder", x.donor) })))}
-        ft={[{ b: n0(coh.length), t: "cohorts" }, { b: n0(c.donors), t: "donors" }, { b: avgGrant != null ? cr(avgGrant) : "—", t: "per organisation" }]} />}>
+        ft={[{ b: n0(coh.length), t: "cohorts" }, { b: c.programmeOnly ? "—" : n0(c.donors), t: "donors" }, { b: avgGrant != null && !c.programmeOnly ? cr(avgGrant) : "—", t: "per organisation" }]} />}>
       <St tip={d.supported.tip} k="cohorts" v={n0(coh.length)} s={coh.length ? <>{coh.find((x: any) => x.start)?.start || "—"} to {[...coh].reverse().find((x: any) => x.start)?.end || "today"}</> : "none recorded"} />
       {tiles}
     </Panel>}
@@ -80,11 +80,11 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
           <div className="steps">{d.journey.map((j: any) => <button type="button" key={j.key} className="stp" onClick={() => open("stage", j.key)}><div className="p">{j.programme.toLowerCase()} · {j.stage.toLowerCase()}</div><div className="n">{j.orgs}</div><div className="a">{cr(j.amount)}</div><div className="f">{j.from}</div></button>)}</div>
         </Card>
         <Card span={8} title="cohort performance" lede={`incubator grant multiplier by cohort · red: above the portfolio average of ${d.cohorts.average?.toFixed(2)}x`} tip={d.multiplier.tip}>
-          {inc.length ? <><div className="cohc" style={{ ["--n" as any]: inc.length }}>{inc.map((x: any) => <div key={x.cohort} title={`${x.name} (${x.cohort}): ${x.orgs} organisations, ${x.multiplier.toFixed(2)}x`}><span className="m">{x.multiplier.toFixed(1)}x</span><span className="b" style={{ height: `${(x.multiplier / mxM) * 120}px`, background: x.multiplier >= (d.cohorts.average || 0) ? "#b21010" : "#d5d9d9" }} /></div>)}</div>
-            <div className="cohl" style={{ ["--n" as any]: inc.length }}>{inc.map((x: any) => <span key={x.cohort}><b>{x.name}</b>{x.named ? <i>{x.year}</i> : <i>dates not recorded</i>}</span>)}</div></> : <div className="empty-note">No cohort multipliers for these filters.</div>}
+          {inc.length ? <><div className="cohc" style={{ ["--n" as any]: inc.length }}>{inc.map((x: any) => <div key={x.cohort} title={`${x.cohort}${x.year ? ` · ${x.year}` : ""}: ${x.orgs} organisations, ${x.multiplier.toFixed(2)}x`}><span className="m">{x.multiplier.toFixed(1)}x</span><span className="b" style={{ height: `${(x.multiplier / mxM) * 120}px`, background: x.multiplier >= (d.cohorts.average || 0) ? "#b21010" : "#d5d9d9" }} /></div>)}</div>
+            <div className="cohl" style={{ ["--n" as any]: inc.length }}>{inc.map((x: any) => <span key={x.cohort}><b>{x.cohort}</b><i>{x.year || "year not recorded"}</i><i>{plural(x.orgs, "org")}</i></span>)}</div></> : <div className="empty-note">No cohort multipliers for these filters.</div>}
         </Card>
         {awardsCard(4)}
-      </> : <CohortTable rows={coh} prog={progName} incubator={f.programme === "incubator"} avg={d.cohorts.average} open={open} />}
+      </> : coh.length ? <CohortTable rows={coh} prog={progName} incubator={f.programme === "incubator"} avg={d.cohorts.average} open={open} /> : null}
 
       <Card span={4} title="organisations by sector" lede="each organisation counted once, in its main sector" tip={{ definition: "Each organisation counts in one sector only: its Catalysts for Change sector, or the directory's sector where there is no Catalysts profile. Other areas an organisation ticked in its July 2026 submission appear under 'see also' and are never added to a sector's count.", source: "Organisation directory › Sector; Catalysts for Change submissions › area of work", period: "As recorded", coverage: `${tree.reduce((t: number, s: any) => t + s.n, 0)} organisations` }}>
         <div className="sbars">{(() => { const mx = Math.max(1, ...tree.map((t: any) => t.n)); return tree.map((s: any) =>

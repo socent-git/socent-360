@@ -59,7 +59,7 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
     </PageHead>
 
     {/* one header panel: the headline on the left, the key figures beside it (no stacked blocks) */}
-    {!f.programme ? <Panel hero={<Hero tip={cc.tip} k="catalytic capital unlocked" v={cr(cc.total)} s={<>{usd(cc.total)} · total funds raised by the^delta to support organisations{Object.entries(f).some(([, v]) => v) ? <><br /><b>a portfolio total · the filters don’t change it</b></> : null}</>}
+    {!f.programme ? <Panel hero={<Hero tip={cc.tip} k="catalytic capital unlocked" v={cr(cc.total)} s={<>{usd(cc.total)} · total grants raised by the^delta’s social entrepreneurship team to support organisations{Object.entries(f).some(([, v]) => v) ? <><br /><b>a portfolio total · the filters don’t change it</b></> : null}</>}
         rows={[...cc.byEntity.filter((e: any) => e.key !== "Not attributed"), ...cc.byEntity.filter((e: any) => e.key === "Not attributed")].map((e: any) => ({ label: e.key === "Not attributed" ? "entity not recorded" : e.key === "AIC" ? "AIC N/Core" : e.key === "TNF" ? "The/Nudge Foundation" : e.key === "NLF" ? "Nudge Lifeskills Foundation" : e.key, value: e.value, text: cr(e.value) }))}
         ft={[{ b: n0(cc.rows), t: "receipts" }, { b: plural(progs, "programme").split(" ")[0], t: "programmes" }]} />}>
       <St tip={c.tip} k="grants disbursed" v={cr(c.total)} red s={<>{usd(c.total)}<br />{n0(c.grants)} grants · <span className="lk" onClick={e => { e.stopPropagation(); open("funded"); }}>{plural(c.orgsFunded, "organisation")}</span></>} />
@@ -86,13 +86,13 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
         {awardsCard(4)}
       </> : <CohortTable rows={coh} prog={progName} incubator={f.programme === "incubator"} avg={d.cohorts.average} open={open} />}
 
-      <Card span={4} title="organisations by sector" lede="one sector each · click to filter the page" tip={{ definition: "Each organisation counts in one sector only: its Catalysts for Change sector, or the directory's sector where there is no Catalysts profile. Other areas an organisation ticked in its July 2026 submission appear under 'see also' and are never added to a sector's count.", source: "Organisation directory › Sector; Catalysts for Change submissions › area of work", period: "As recorded", coverage: `${tree.reduce((t: number, s: any) => t + s.n, 0)} organisations` }}>
-        <div className="sbars">{(() => { const mx = Math.max(1, ...tree.map((t: any) => t.n + (d.sectorsMeta?.also[t.id] || 0))); return tree.map((s: any) => { const al = d.sectorsMeta?.also[s.id] || 0;
-          return <div key={s.id} className={`row click${f.sector && f.sector !== s.id ? " dim" : ""}`} style={{ gridTemplateColumns: "minmax(0,1fr) 90px 26px 52px" }} onClick={() => set("sector", f.sector === s.id ? undefined : s.id)}>
+      <Card span={4} title="organisations by sector" lede="each organisation counted once, in its main sector" tip={{ definition: "Each organisation counts in one sector only: its Catalysts for Change sector, or the directory's sector where there is no Catalysts profile. Other areas an organisation ticked in its July 2026 submission appear under 'see also' and are never added to a sector's count.", source: "Organisation directory › Sector; Catalysts for Change submissions › area of work", period: "As recorded", coverage: `${tree.reduce((t: number, s: any) => t + s.n, 0)} organisations` }}>
+        <div className="sbars">{(() => { const mx = Math.max(1, ...tree.map((t: any) => t.n)); return tree.map((s: any) =>
+          <div key={s.id} className={`row click${f.sector && f.sector !== s.id ? " dim" : ""}`} style={{ gridTemplateColumns: "minmax(0,1fr) 90px 30px" }} onClick={() => open("sector", s.id)} title={`see the organisations in ${s.name}`}>
             <span><i className="sq" style={{ background: SECTOR_COL[s.id] }} />{s.name}</span>
-            <span className="bar two"><b style={{ width: `${(s.n / mx) * 100}%`, background: SECTOR_COL[s.id] }} /><b className="al" style={{ width: `${(al / mx) * 100}%` }} /></span>
-            <b>{s.n}</b>{al ? <em className="alsoN" onClick={e => { e.stopPropagation(); open("seealso", s.id); }} title="organisations counted in another sector that also work here · click to see them">+{al} also</em> : <em />}</div>; }); })()}</div>
-        <div className="note sleg"><span><i style={{ background: "#b21010" }} />counted in this sector</span><span><i className="al" />also works here, counted elsewhere · click “+ also” to see them</span></div>
+            <span className="bar"><b style={{ width: `${(s.n / mx) * 100}%`, background: SECTOR_COL[s.id] }} /></span>
+            <b>{s.n}</b></div>); })()}</div>
+        <div className="note">many organisations work in overlapping sectors · click on each sector to see more</div>
       </Card>
       <Card span={4} title="who alumni serve" lede={`named in the books · ${d.groups.known} of ${d.supported.n} organisations · click to filter`} tip={d.groups.tip}>
         {groups.length ? groups.map((g: any, i: number) => <div key={g.id} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) 70px 30px" }} onClick={() => set("group", f.group === g.id ? undefined : g.id)}><span>{g.label}</span><span className="bar g"><b style={{ width: `${(g.n / groups[0].n) * 100}%` }} /></span><b>{g.n}</b></div>)

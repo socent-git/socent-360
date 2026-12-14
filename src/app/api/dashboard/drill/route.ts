@@ -9,7 +9,9 @@ export const POST = handle(async (req: Request) => {
   const { D, f, staff } = await context(body);
   if (!D) return { title: "No data yet", orgs: [] };
   const r = drill(D, f, String(body.kind || "").slice(0, 20), String(body.key || "").slice(0, 120));
-  return { title: r.title, orgs: r.orgs.sort((a, b) => a.name.localeCompare(b.name)).map(o => { const fr = first(o, "funds_raised_fy");
-    return { id: o.id, name: o.name, sector: o.sectorName, detail: staff ? [o.hq ? `HQ ${o.hq}` : null, fr?.num != null ? `raised ₹${fr.num.toFixed(2)} Cr in FY26` : null].filter(Boolean).join(" · ") : undefined }; })
+  const row = (o: any) => { const fr = first(o, "funds_raised_fy");
+    return { id: o.id, name: o.name, sector: o.sectorName, detail: staff ? [o.hq ? `HQ ${o.hq}` : null, fr?.num != null ? `raised ₹${fr.num.toFixed(2)} Cr in FY26` : null].filter(Boolean).join(" · ") : undefined }; };
+  const byName = (a: any, b: any) => a.name.localeCompare(b.name);
+  return { title: r.title, also: (r.also || []).sort(byName).map(row), orgs: r.orgs.sort(byName).map(row)
     .concat((r.outside || []).sort().map(n => ({ id: "", name: n, sector: "Not in the register", detail: "Named in Catalysts for Change" }))) };
 });

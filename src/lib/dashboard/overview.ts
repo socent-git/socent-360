@@ -1,6 +1,7 @@
 /* SocEnt 360 · Overview (the approved "our portfolio at a glance" design). Every figure is calculated here. */
 import { Data, Filters, Org, Subject, scope, grantsIn, anyFilter, val, all, sum, first, SECTORS, SECTOR_NAME, STATE_NAMES, options, cohortName, monthLabel, GROUP_LABEL, GROUPS } from "./data";
 import FX from "../../../data/fx.json";
+import CCJ from "../../../data/catalytic-capital.json";
 export const fx = { rate: (FX as any).inr_per_usd as number, date: (FX as any).date as string, label: (FX as any).label as string };
 
 export interface Tip { definition: string; source: string; period: string; coverage: string }
@@ -65,7 +66,10 @@ export function computeOverview(D: Data, f: Filters) {
     tip: { definition: "Grant money the^delta paid to alumni organisations, summed across every disbursed grant.", source: "Grant tracker (FUNDING TXN AUDIT)", period: "All grants to date", coverage: `${g.length} grants · ${funded} organisations` } as Tip };
 
   /* catalytic capital: total funds raised by the^delta to support organisations (a portfolio total, never split by organisation) */
-  const ccR = D.portfolio.get("catalytic_capital") || [];
+  /* read from the database; until the register is re-imported, fall back to the table bundled with the app so the tile is never ₹0 */
+  const ccDb = D.portfolio.get("catalytic_capital") || [];
+  const CC: any = CCJ;
+  const ccR: any[] = ccDb.length ? ccDb : (CC.rows || []).map((r: any, i: number) => ({ label: r.donor, num: r.amount, extra: { sn: r.sn, entity: r.entity, altAmount: r.altAmount ?? null, dr: !!r.dr, ...(i === 0 ? { open: CC.open, statedTotal: CC.stated_total } : {}) } }));
   const ccTotal = sum(ccR.map(r => r.num));
   const ent = new Map<string, number>(); for (const r of ccR) { const e = r.extra?.entity || "Not attributed"; ent.set(e, (ent.get(e) || 0) + (r.num || 0)); }
   const ENT: Record<string, string> = { NLF: "Nudge Lifeskills Foundation (NLF)", EP: "EP", AIC: "AIC N/Core", TNF: "The/Nudge Foundation (TNF)", "Not attributed": "Rows with no entity" };
@@ -76,7 +80,7 @@ export function computeOverview(D: Data, f: Filters) {
     byEntity: [...ent.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ key: k, label: ENT[k] || k, value: v })), open: ccOpen, altTotal, statedTotal: ccR.find(r => r.extra?.statedTotal)?.extra?.statedTotal ?? null,
     unattributed: ccR.filter(r => !r.extra?.entity).length, dr: ccR.filter(r => r.extra?.dr).length,
     table: ccR.map(r => ({ sn: r.extra?.sn ?? null, entity: r.extra?.entity || null, donor: r.label, amount: r.num, alt: r.extra?.altAmount ?? null, dr: !!r.extra?.dr })),
-    tip: { definition: "Total funds raised by the^delta to support organisations (Subhashree Dutta's definition, 11 Dec 2026). Recorded for the incubator; it is not split by organisation, so it does not change with the filters. Summed as sent; receipts with no entity recorded are shown together.",
+    tip: { definition: "Catalytic capital unlocked is the total grant money raised by the^delta's social entrepreneurship team to support organisations. It is money raised from donors, which is different from grants disbursed (the money paid out to organisations, shown separately). Definition from Subhashree Dutta, 11 Dec 2026. Recorded for the incubator; it is not split by organisation, so it does not change with the filters. Summed as sent; receipts with no entity recorded are shown together.",
       source: "Table sent by Subhashree Dutta on 11 Dec 2026, summed as sent (Collection (INR) column)", period: "To 11 Dec 2026", coverage: `${ccR.length} rows · US$ at ₹${fx.rate} per US$ (${fx.label})` } as Tip };
 
   /* first cheque: kept on the overview; it fills in once the register has a "first institutional funder?" field */
@@ -206,7 +210,8 @@ export function computeOverview(D: Data, f: Filters) {
 export function drill(D: Data, f: Filters, kind: string, key: string) {
   let orgs = scope(D, f); let title = "Organisations";
   const g = (o: Org) => grantsIn(D, f, [o]);
-  if (kind === "sector") { orgs = scope(D, { ...f, sector: key }); title = SECTOR_NAME[key] || key; }
+  let also: Org[] = [];
+  if (kind === "sector") { orgs = scope(D, { ...f, sector: key }); title = SECTOR_NAME[key] || key; also = scope(D, { ...f, sector: undefined }).filter(o => o.sector !== key && o.alsoSectors.includes(key)); }
   else if (kind === "state") { orgs = scope(D, { ...f, state: key }); title = `Working in ${STATE_NAMES[key] || key}`; }
   else if (kind === "statesector") { const [st, sec] = key.split("|"); orgs = scope(D, { ...f, state: st, sector: sec }); title = `${SECTOR_NAME[sec] || sec} · working in ${STATE_NAMES[st] || st}`; }
   else if (kind === "hq") { orgs = orgs.filter(o => o.hqState === key); title = `Headquartered in ${STATE_NAMES[key] || key}`; }
@@ -227,5 +232,5 @@ export function drill(D: Data, f: Filters, kind: string, key: string) {
   /* organisations outside the register (named in a source but not one of the 153), so lists match their tiles */
   const outside: string[] = [];
   if (!anyFilter(f) && kind === "status") for (const s of D.subjects.values()) { const b = first(s, "book_status")?.text || ""; if (key === "closed" ? /closed/i.test(b) : key === "nodata" ? /did not/i.test(b) : /submitted/i.test(b) && !/did not/i.test(b)) outside.push(s.name); }
-  return { title, orgs, outside };
+  return { title, orgs, outside, also };
 }

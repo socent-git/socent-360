@@ -60,7 +60,7 @@ export function computeImpact(D: Data, f: Filters) {
   const court = withSub.map(o => val(o, "courtrooms_reached")).filter(x => x != null) as number[];
 
   /* largest reach and each organisation's own measures */
-  const reach = orgReach.sort((a, b) => b.p - a.p).slice(0, 8).map(x => ({ id: (x.o as Org).id || null, name: (x.o as any).name, sector: (x.o as Org).sector ? SECTOR_NAME[(x.o as Org).sector] : null, value: x.p,
+  const reach = orgReach.sort((a, b) => b.p - a.p).filter(x => x.p > 0).map(x => ({ id: (x.o as Org).id || null, name: (x.o as any).name, sector: (x.o as Org).sector ? SECTOR_NAME[(x.o as Org).sector] : null, value: x.p,
     measures: measuresOf(x.o), programmes: (x.o as Org).programmes || [], states: (x.o as Org).states || [] }));
   /* where impact happens: state × sector */
   const states = new Map<string, Map<string, number>>();

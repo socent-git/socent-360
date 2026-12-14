@@ -219,14 +219,16 @@ export function useData<T>(url: string, body: unknown, initial?: { key: string; 
 /* ---------- the organisations behind a number ---------- */
 export type DrillReq = { kind: string; key: string } | null;
 export function Drill({ req, f, onClose }: { req: DrillReq; f: Filters; onClose: () => void }) {
-  const [d, setD] = useState<{ title: string; orgs: { id: string; name: string; sector: string; detail?: string }[] } | null>(null);
+  const [d, setD] = useState<{ title: string; orgs: { id: string; name: string; sector: string; detail?: string }[]; also?: { id: string; name: string; sector: string; detail?: string }[] } | null>(null);
   useEffect(() => { if (!req) return; setD(null);
     fetch("/api/dashboard/drill", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ filters: f, ...req }) }).then(r => r.json()).then(setD).catch(() => setD({ title: "Couldn't load", orgs: [] })); }, [req, f]);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   if (!req) return null;
   return <><div className="drill-bg" onClick={onClose} /><aside className="drill" role="dialog" aria-label="Organisations">
     <header><div><h3>{d?.title || "Loading…"}</h3><div className="note" style={{ marginTop: 2 }}>{d ? `${d.orgs.length} organisation${d.orgs.length === 1 ? "" : "s"}` : ""}</div></div><button className="x" onClick={onClose} aria-label="Close">×</button></header>
-    <ul>{(d?.orgs || []).map(o => <li key={o.id || o.name}>{o.id ? <a href={`/organisations/${o.id}`}>{o.name}</a> : <b>{o.name}</b>}<span>{o.sector}{o.detail ? ` · ${o.detail}` : ""}</span></li>)}</ul></aside></>;
+    <div className="drill-body"><ul>{(d?.orgs || []).map(o => <li key={o.id || o.name}>{o.id ? <a href={`/organisations/${o.id}`}>{o.name}</a> : <b>{o.name}</b>}<span>{o.sector}{o.detail ? ` · ${o.detail}` : ""}</span></li>)}</ul>
+    {d?.also?.length ? <><div className="drill-sub"><b>other organisations also working in this space · {d.also.length}</b><span>counted in their main sector, they also work here</span></div>
+      <ul>{d.also.map(o => <li key={o.id || o.name}><a href={`/organisations/${o.id}`}>{o.name}</a><span>main sector: {o.sector}{o.detail ? ` · ${o.detail}` : ""}</span></li>)}</ul></> : null}</div></aside></>;
 }
 
 export function Skeleton() {

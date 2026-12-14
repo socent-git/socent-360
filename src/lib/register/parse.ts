@@ -2,6 +2,7 @@
    Every rule here comes from the workbook's own control sheets (DASHBOARD DATA RULES, CLASSIFICATION & COHORT, PROGRAMME TAXONOMY).
    The import refuses to load if any check against the SELECTED PORTFOLIO KPI REGISTER fails. */
 import * as XLSX from "xlsx";
+import COHORT_DATES from "../../../data/cohort-dates.json";
 import { parseOperatingGeography } from "./geography";
 
 export const THEMATIC_AREAS = [
@@ -127,7 +128,9 @@ export function parseRegister(buf: Buffer | ArrayBuffer | Uint8Array, opts: { fi
     cohorts.push({ programme: prog, code: codes, label: codes, scheduleLabel: sched, start: monthYear(start, false), end: monthYear(end, true), legacy: false, sort: 0 });
     void type; void i;
   });
-  for (const code of ["N/7", "N/T1", "N/T2", "N/T3"]) if (!cohorts.some(k => k.code === code)) cohorts.push({ programme: "incubator", code, label: code, scheduleLabel: null, start: null, end: null, legacy: true, sort: 0 });
+  /* codes the timeline does not list; dates the team confirmed (data/cohort-dates.json) fill in where the register has none */
+  for (const code of ["N/7", "N/T1", "N/T2", "N/T3"]) if (!cohorts.some(k => k.code === code)) { const t = (COHORT_DATES as any).incubator?.[code];
+    cohorts.push({ programme: "incubator", code, label: code, scheduleLabel: t ? `${t.label} · ${(COHORT_DATES as any).source}` : null, start: t?.start ?? null, end: t?.end ?? null, legacy: !t, sort: 0 }); }
   cohorts.sort((a, b) => (a.programme === b.programme ? 0 : PROGRAMMES.findIndex(p => p.id === a.programme) - PROGRAMMES.findIndex(p => p.id === b.programme)) || Number(a.legacy) - Number(b.legacy) || String(a.start || "9999").localeCompare(String(b.start || "9999")) || a.code.localeCompare(b.code, "en", { numeric: true }));
   cohorts.forEach((k, i) => (k.sort = i + 1));
   const cohortExists = (p: string, code: string | null) => !!code && cohorts.some(k => k.programme === p && k.code === code);

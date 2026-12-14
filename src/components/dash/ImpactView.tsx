@@ -66,29 +66,24 @@ function All({ d, set, open, staff }: any) {
       <button type="button" className="scard more" onClick={() => open("all")}><b>all organisations reporting</b><span>see every organisation behind these figures ›</span></button></div>
 
     <div className="sec">
-      <Card span={7} title="who alumni serve" lede={`participant groups named in the cohort books and the Catalysts for Change book · ${G.known} of ${d.notes.total} organisations · click a group to filter`} tip={G.tip}>
-        {G.list.length ? G.list.map((g: any, i: number) => <div key={g.id} className="row click" style={{ gridTemplateColumns: "190px 110px 30px minmax(0,1fr)" }} onClick={() => set("group", g.id)}><span>{g.label}</span><span className={`bar${i ? " g" : ""}`}><b style={{ width: `${(g.n / G.list[0].n) * 100}%` }} /></span><b>{g.n}</b><span style={{ color: "#8b9192", fontSize: 11.5 }}>{g.top.join(" · ")}</span></div>)
+      <Card span={4} title="who alumni serve" lede={`participant groups named in the cohort books and the Catalysts for Change book · ${G.known} of ${d.notes.total} organisations · click a group to filter`} tip={G.tip}>
+        {G.list.length ? G.list.map((g: any, i: number) => <div key={g.id} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) 90px 30px" }} title={`largest by people reached: ${g.top.join(", ")}`} onClick={() => set("group", g.id)}><span>{g.label}</span><span className="bar g"><b style={{ width: `${(g.n / G.list[0].n) * 100}%` }} /></span><b>{g.n}</b></div>)
           : <div className="empty-note">No participant groups named for these organisations.</div>}
-        <div className="note">organisations per group · an organisation can serve several groups, so the rows overlap · largest by people reached shown beside each</div>
+        <div className="note">organisations per group · an organisation can serve several groups, so the rows overlap · hover a group for its largest organisations</div>
       </Card>
-      <Card span={5} title="how reach is spread" lede={`${d.spread.n} organisations reporting · click a band to see them`} tip={d.spread.tip}>
+      <Card span={4} title="how reach is spread" lede={`${d.spread.n} organisations reporting · click a band to see them`} tip={d.spread.tip}>
         <div className="gsum">{[[pct(d.spread.top5), "of reach from 5 organisations"], [pct(d.spread.top10), "from the largest 10"], [n0(d.spread.median), "the typical organisation"]].map(([v, l]) => <div key={l}><b>{v}</b><span>{l}</span></div>)}</div>
         {d.spread.bands.map((b: any) => <div key={b.key} className="row click" style={{ gridTemplateColumns: "100px minmax(0,1fr) 28px 50px" }} onClick={() => open("reach", b.key)}><span>{b.label}</span><span className="bar g"><b style={{ width: `${(b.n / Math.max(...d.spread.bands.map((x: any) => x.n))) * 100}%` }} /></span><b>{b.n}</b><b style={{ color: "#b21010" }}>{share(b.share)}</b></div>)}
         <div className="note">grey: organisations in each band · red: their share of all reach</div>
-        <div className="sub2">the five largest</div>
-        {d.reach.slice(0, 5).map((x: any, i: number) => <a key={x.name} className="mv" href={x.id ? `/organisations/${x.id}` : undefined}><span className="rk">{i + 1}</span><span><b>{x.name}</b><em>{x.sector}</em></span><span className="ch">{staff ? M(x.value) : ""}</span></a>)}
       </Card>
-      <Card span={12} title="where impact happens, by sector" lede="organisations working in each state · top 10 states · click a cell to see them" tip={{ definition: "Organisations working in each state, by sector, as reported on the Catalysts for Change map.", source: "Catalysts for Change interactive map; organisation directory › Sector", period: "June 2026", coverage: "Top 10 states" }}>
-        <table className="hm"><colgroup><col style={{ width: 150 }} />{names.map(n => <col key={n} />)}</colgroup>
-          <thead><tr className="full"><th />{names.map(n => <th key={n}>{n}</th>)}</tr><tr className="numh"><th />{names.map((n, i) => <th key={n}>{i + 1}</th>)}</tr></thead>
-          <tbody>{d.heat.map((h: any) => <tr key={h.code}><td className="s">{h.name}</td>{h.cells.map((n: number, i: number) => { const [bg, fg] = hc(n); return <td key={i} style={{ background: bg, color: fg }} onClick={() => n && open("statesector", `${h.code}|${SECTOR_ORDER[i]}`)} title={`${h.name} · ${names[i]} · ${n}`}>{n || "·"}</td>; })}</tr>)}</tbody></table>
-        <div className="note hm-key">{names.map((n, i) => `${i + 1} ${n}`).join(" · ")}</div>
+      <Card span={4} title="the largest by reach" lede="people reached, life to date · click to open" tip={d.spread.tip}>
+        {d.reach.slice(0, 7).map((x: any, i: number) => <a key={x.name} className="mv" href={x.id ? `/organisations/${x.id}` : undefined}><span className="rk">{i + 1}</span><span><b>{x.name}</b><em>{x.sector}</em></span><span className="ch">{staff ? M(x.value) : ""}</span></a>)}
       </Card>
     </div></>;
 }
 
 function Sector({ d, S, open, staff }: any) {
-  const e = S.education; const st = Object.fromEntries(S.statesTop.map((x: any) => [x.code, x.n]));
+  const e = S.education;
   const tipS = (def: string) => ({ definition: def, source: "Catalysts for Change submissions; grant tracker; organisation directory", period: "As stated", coverage: `${plural(S.orgs, "organisation")} in ${S.name}` });
   const top = S.orgList.slice(0, 4);
   return <>
@@ -98,7 +93,7 @@ function Sector({ d, S, open, staff }: any) {
       <St tip={tipS("Combined income and grants raised in FY 2025-26, as reported.")} k="capital raised in this sector" v={crv(S.raised, 0)} s={<>FY 2025-26 · <b>{share(S.raisedShare)}</b> of all raised</>} />
       <St tip={tipS("Full-time employees, 31 May 2026.")} k="full-time employees" v={n0(S.ft)} s={<><b>{share(S.ftShare)}</b> of portfolio jobs</>} />
       <St tip={tipS("Part-time employees, kept separate from full-time.")} k="part-time employees" v={n0(S.pt)} s={<><b>{share(S.ptShare)}</b> of portfolio part-time staff</>} />
-      <St tip={tipS("Organisations in this sector, by programme. Provisional: no Catalysts for Change profile, so the directory's sector is used until confirmed.")} k="organisations in this sector" v={String(S.orgs)} onClick={() => open("sector", S.id)} s={<>{S.programmes.filter((x: any) => x.n).map((x: any) => `${({ incubator: "incubator", accelerator: "accelerator", pragati: "pragati" } as any)[x.p] || x.p} ${x.n}`).join(" · ")}{S.provisional ? <><br />{S.provisional} provisional</> : null}</>} />
+      <St tip={tipS("Organisations in this sector, by programme.")} k="organisations in this sector" v={String(S.orgs)} onClick={() => open("sector", S.id)} s={<>{S.programmes.filter((x: any) => x.n).map((x: any) => `${({ incubator: "incubator", accelerator: "accelerator", pragati: "pragati" } as any)[x.p] || x.p} ${x.n}`).join(" · ")}</>} />
       <St tip={d.income.tip} k="income enabled · FY26" v={S.incomeEnabled >= 0.05 ? crv(S.incomeEnabled, 1) : "—"} grey={S.incomeEnabled < 0.05} s={S.incomeEnabled >= 0.05 ? `${S.livelihood} of ${S.reporting} run a livelihood intervention` : "none reported in this sector"} />
       <St tip={d.publicFunds.tip} k="government funds unlocked" v={S.publicFunds.total ? crv(S.publicFunds.total, 0) : "—"} grey={!S.publicFunds.total} s={S.publicFunds.total ? S.publicFunds.names.join(", ") : "none reported in this sector"} />
       <St tip={d.participants.tip} k="largest single reach" v={S.largest ? M(S.largest.value) : "—"} s={S.largest ? <>{S.largest.name} · <b>{pct(S.largest.share)}</b> of the sector</> : ""} />
@@ -107,8 +102,8 @@ function Sector({ d, S, open, staff }: any) {
     </Panel>
     <div className="sec">
       <Card span={8} title={<><span className="nc">{S.name}</span> outcomes</>} lede={e ? `reach of the ${e.orgs} organisations working with school systems, overlap removed (${pct(e.overlap)}), compared with government and aided schools in India` : "each organisation’s own measures, shown side by side, never added together"} tip={e ? d.education.tip : tipS("Each organisation's own measures, side by side.")}>
-        {e ? <div className="outg">{[[M(e.schools), "schools reached", `${pct(e.schoolsShare)} of govt & aided schools`], [M(e.students), "students reached", `${pct(e.studentsShare)} of their students`], [M(e.teachers), "teachers supported", `${pct(e.teachersShare)} of their teachers`], [M(e.leaders), "school leaders supported", "heads and principals"]].map(([v, l, s]) => <div key={l}><b>{v}</b><span>{l}</span><em>{s}</em></div>)}</div>
-          : (S.outcomes || []).length ? <div className="outg">{S.outcomes.map((m: any, i: number) => <div key={i}><b>{/income/i.test(m.label) ? crv(m.value, 1) : measureVal(m)}</b><span>{m.label.replace(" (₹ Cr)", "")}</span><em>{m.org}</em></div>)}</div> : <div className="empty-note">No measures reported yet.</div>}
+        {e ? <div className="outg" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>{[[M(e.schools), "schools reached", `${pct(e.schoolsShare)} of govt & aided schools`], [M(e.students), "students reached", `${pct(e.studentsShare)} of their students`], [M(e.teachers), "teachers supported", `${pct(e.teachersShare)} of their teachers`], [M(e.leaders), "school leaders supported", "heads and principals"]].map(([v, l, s]) => <div key={l}><b>{v}</b><span>{l}</span><em>{s}</em></div>)}</div>
+          : (S.outcomes || []).length ? <div className="outg" style={{ gridTemplateColumns: `repeat(${[4, 8].includes(S.outcomes.length) ? 4 : 3}, minmax(0, 1fr))` }}>{S.outcomes.map((m: any, i: number) => <div key={i}><b>{/income/i.test(m.label) ? crv(m.value, 1) : measureVal(m)}</b><span>{m.label.replace(" (₹ Cr)", "")}</span><em>{m.org}</em></div>)}</div> : <div className="empty-note">No measures reported yet.</div>}
       </Card>
       <Card span={4} title="this sector vs the portfolio" lede="share of the whole portfolio" tip={tipS("This sector's share of the whole portfolio on each measure.")}>
         {S.compare.map((x: any) => <div key={x.label} className="row" style={{ gridTemplateColumns: "minmax(0,1fr) 100px 46px" }}><span>{x.label.toLowerCase()}</span><span className="bar"><b style={{ width: `${(x.value || 0) * 100}%` }} /></span><b>{share(x.value)}</b></div>)}
@@ -117,12 +112,8 @@ function Sector({ d, S, open, staff }: any) {
         {S.orgList.map((o: any, i: number) => <a key={o.id} className="mv" href={`/organisations/${o.id}`}><span className="rk">{i + 1}</span><span><b>{o.name}</b><em>{o.lead ? `${measureVal(o.lead)} ${o.lead.label.toLowerCase()}` : ""}</em></span><span className="ch">{staff ? M(o.value) : ""}</span></a>)}
         {S.orgs > S.orgList.length ? <button className="linkish" style={{ marginTop: 8 }} onClick={() => open("sector", S.id)}>all {S.orgs} organisations ›</button> : null}
       </Card>
-      <Card span={6} title="where this sector works" lede="organisations working in each state · click a state" tip={tipS("States where organisations in this sector run programmes, as reported.")}>
-        <div className="mapw"><IndiaMap counts={st} height={300} onPick={c => st[c] && open("state", c)} />
-          <div>{S.statesTop.slice(0, 10).map((x: any) => <div key={x.code} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) 80px 24px" }} onClick={() => open("state", x.code)}><span>{x.name}</span><span className="bar"><b style={{ width: `${(x.n / S.statesTop[0].n) * 100}%` }} /></span><b>{x.n}</b></div>)}<Legend scale={SC} /></div></div>
-      </Card>
-      <Card span={12} title="funding into this sector" lede="capital disbursed by programme or stream · organisations funded" tip={tipS("Capital disbursed to organisations in this sector, by programme or funding stream.")}>
-        {S.funding.map((x: any, i: number) => <div key={x.stream} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,2fr) 90px 110px" }} onClick={() => open("stream", x.stream)}><span>{x.stream}</span><span className={`bar${i ? " g" : ""}`}><b style={{ width: `${(x.amount / S.funding[0].amount) * 100}%` }} /></span><b>{crv(x.amount / 1e7, 2)}</b><span style={{ textAlign: "right", color: "#8b9192" }}>{plural(x.orgs, "organisation")}</span></div>)}
+      <Card span={6} title="funding into this sector" lede="grants disbursed by programme or stream · click a row" tip={tipS("Capital disbursed to organisations in this sector, by programme or funding stream.")}>
+        {S.funding.map((x: any, i: number) => <div key={x.stream} className="row click" style={{ gridTemplateColumns: "minmax(0,1fr) 90px 80px 96px" }} onClick={() => open("stream", x.stream)}><span>{x.stream}</span><span className="bar g"><b style={{ width: `${(x.amount / S.funding[0].amount) * 100}%` }} /></span><b>{crv(x.amount / 1e7, 2)}</b><span style={{ textAlign: "right", color: "#8b9192" }}>{plural(x.orgs, "organisation")}</span></div>)}
       </Card>
     </div></>;
 }

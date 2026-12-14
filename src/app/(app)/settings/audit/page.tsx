@@ -22,7 +22,7 @@ export default async function Page() {
   const td = { verticalAlign: "top" as const };
   return <div><SettingsNav on="audit" />
     <section className="panel"><h2>data audit · 11 december 2026</h2>
-      <p className="small muted" style={{ maxWidth: "90ch" }}>“What is wrong in the portfolio organisational data” checked the organisation records against each other and against the signed N/12 documents. Corrections proven by a signed MoU, grant letter or cohort book are applied, with the old value kept in the history. Where two of our own sheets disagree, nothing changes until an Admin picks a value in <a href="/settings/conflicts">Data conflicts</a>; the profile shows “being checked” meanwhile. Findings that name no other value stay open here until the source sheet is fixed and re-imported.</p>
+      <p className="small muted" style={{ maxWidth: "90ch" }}>“What is wrong in the portfolio organisational data” checked the organisation records against each other and against the signed N/12 documents. Corrections proven by a signed MoU, grant letter or cohort book are applied, with the old value kept in the history. Where two of our own sheets disagree, nothing changes until an Admin picks a value in <a href="/settings/conflicts">Data conflicts</a>. Findings that name no other value stay open here until the source sheet is fixed and re-imported.</p>
       <div style={{ display: "flex", gap: 28, flexWrap: "wrap", margin: "14px 0" }}>{[[fixes.length, "corrected from documents"], [open.filter(x => x.i.proposed).length, "waiting for a decision"], [open.filter(x => !x.i.proposed).length, "open, no other value named"], [decided.length, "decided by an Admin"], [port.length, "portfolio-wide problems"]].map(([n, l]) => <div key={String(l)}><b style={{ fontSize: 26, display: "block" }}>{n}</b><span className="small muted">{l}</span></div>)}</div>
       <p className="small muted">open by type: {byType.map(([k, n]) => `${TYPE[k] || k} ${n}`).join(" · ")}</p></section>
 
@@ -34,7 +34,7 @@ export default async function Page() {
       <table><thead><tr><th>Organisation</th><th>Field</th><th>Now</th><th>Was</th><th>Proof</th></tr></thead>
         <tbody>{fixes.map(({ o, x }, k) => <tr key={k}><td style={td}><a href={`/organisations/${o.id}`}><b>{o.name}</b></a></td><td style={td}>{FIELD[x.field] || x.field}</td><td style={td}>{x.now}{x.note ? <div className="small muted">{x.note}</div> : null}</td><td style={td} className="small">{x.was}</td><td style={td} className="small">{x.proof}</td></tr>)}</tbody></table></section>
 
-    <section className="panel"><h2>still being checked · {open.length}</h2>
+    <section className="panel"><h2>still open · {open.length}</h2>
       <p className="small muted">Rows with another value are decided in <a href="/settings/conflicts">Data conflicts</a>. The rest need the source sheet fixing, then a re-import.</p>
       <table><thead><tr><th>Organisation</th><th>Problem</th><th>Now</th><th>Other value</th><th>Where the proof is</th></tr></thead>
         <tbody>{open.map(({ o, i }, k) => <tr key={k}><td style={td}><a href={`/organisations/${o.id}`}><b>{o.name}</b></a></td><td style={td}>{FIELD[i.field] || i.field}<div className="small muted">{TYPE[i.type] || i.type}</div></td><td style={td}>{i.current || "—"}</td><td style={td}>{i.proposed ? <b>{i.proposed}</b> : <span className="muted">none named</span>}{i.note ? <div className="small muted">{i.note}</div> : null}</td><td style={td} className="small">{i.proof}</td></tr>)}</tbody></table></section>
@@ -47,7 +47,7 @@ export default async function Page() {
       <table><thead><tr><th>Problem</th><th>What it says now</th><th>What it should say</th><th>Where the proof is</th></tr></thead>
         <tbody>{port.map((r, k) => <tr key={k}><td style={td}><b>{r.label}</b></td><td style={td} className="small">{r.text}</td><td style={td} className="small">{r.extra?.should}</td><td style={td} className="small">{r.extra?.proof}</td></tr>)}</tbody></table></section>
 
-    <section className="panel"><h2>catalytic capital · points awaiting confirmation · {cc.length}</h2>
+    <section className="panel"><h2>catalytic capital · notes on the source table · {cc.length}</h2>
       <ol className="small" style={{ maxWidth: "100ch", lineHeight: 1.5 }}>{cc.map((x: string, k: number) => <li key={k} style={{ marginBottom: 6 }}>{x}</li>)}</ol></section>
   </div>;
 }

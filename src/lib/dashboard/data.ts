@@ -95,7 +95,7 @@ async function reload(db: Q): Promise<Data | null> {
     const x: Rd = { measure: r.measure, label: r.label, num: r.num, text: r.text, period: r.period, source: r.source, extra: r.extra || {}, asOf: r.as_of, recordedAt: r.recorded_at };
     if (r.org_id) {
       const o = byId.get(r.org_id); if (!o) continue;
-      /* an audit finding: waiting for an Admin (shown as "being checked"), or decided (the chosen value wins over the workbook) */
+      /* an audit finding: waiting for an Admin (listed on the profile), or decided (the chosen value wins over the workbook) */
       if (r.measure.startsWith("review:")) { const pending = r.measure.endsWith("_review"); const field = r.measure.slice(7).replace(/_review$/, ""); const e = r.extra || {};
         o.issues.push({ field, type: e.type || "review", current: e.current ?? null, proposed: r.text, proof: e.proof ?? null, note: e.note ?? null, pending });
         if (!pending) { const cur = (o as any)["_p_" + field] ?? -1; if (2 >= cur) { o.attr[field] = r.text; (o as any)["_t_" + field] = r.recorded_at; (o as any)["_p_" + field] = 2; (o as any)._decided = { ...((o as any)._decided || {}), [field]: true }; } }
@@ -158,6 +158,7 @@ export function cohortName(c: { programme: string; code: string; schedule: strin
   if (c.programme === "pragati") return `Pragati AI for Impact · ${c.start ? c.start.slice(0, 4) : c.code}`;
   if ((m = /^accelerator cohort\s*(\d+)/i.exec(sch))) return `Accelerator cohort ${m[1]}`;
   if ((m = /^cohort\s*(\d+)/i.exec(sch))) return `Incubator cohort ${m[1]}`;
+  if ((m = /^tech cohort\s*(\d+)/i.exec(sch))) return `Incubator tech cohort ${m[1]}`;
   return null;
 }
 

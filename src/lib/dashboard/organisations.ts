@@ -29,6 +29,7 @@ export function listOrganisations(D: Data, f: Filters) {
     return { id: o.id, code: o.code, name: o.name, legal: o.legal && o.legal !== o.name ? o.legal : null, year: asYear(o.yearFounded), hqState: o.hqState ? STATE_NAMES[o.hqState] || o.hqState : null, sector: o.sector, sectorName: o.sectorName,
       about, hq: o.hq, states: o.states.map(s => STATE_NAMES[s] || s), pan: o.panIndia, intl: (o.attr.operating_text || "").match(/\b(Kyrgyzstan|Kenya|Ethiopia|South Africa|Indonesia|Bangladesh|Nepal|Uganda|Nigeria|United States|Ghana|Sri Lanka)\b/g) || [],
       raised: raised?.num ?? null, raisedPeriod: raised?.period ?? null, status: STATUS(o.bookStatus), programmes: o.programmes, aliases: D.aliases.get(o.id) || [],
+      awards: all(o, "award").map(a => ({ name: a.label || "award", year: a.text || null })).sort((a, b) => String(b.year || "").localeCompare(String(a.year || ""))),
       provisional: o.sectorProvisional, also: o.alsoSectors.map(x => SECTOR_NAME[x] || x), groups: o.groups.map(g => g.label), funders: o.funders, checks: o.issues.filter(i => i.pending).length, fixed: o.fixes.length };
   }), options: options(D), total: D.orgs.length, importedAt: D.importedAt };
 }
@@ -103,7 +104,7 @@ export function profile(D: Data, id: string) {
     const similar = prev && !reviewed ? readings.find(x => x.period === prev && !used.has(x.label!) && !pairs.some(p => p.from === x) && key(x.label || "").some(w => key(r.label || "").includes(w))) : undefined;
     if (similar) used.add(similar.label!);
     rowsI.push({ measure: r.label!, values: { ...(prev ? { [prev]: similar ? `${fmtv(similar)} (${similar.label})` : null } : {}), [latest]: fmtv(r) },
-      change: chk ? `check units · ${chk.note}` : similar ? "possible match · Admin to confirm" : prev ? (reviewed ? "new measure · not comparable with April" : "new measure") : "first reading", flag: chk || similar ? "possible" : "new" });
+      change: chk ? `check units · ${chk.note}` : similar ? "possible match with an April measure" : prev ? (reviewed ? "new measure · not comparable with April" : "new measure") : "first reading", flag: chk || similar ? "possible" : "new" });
   }
   if (prev) for (const r of readings.filter(x => x.period === prev && !used.has(x.label!) && (x.num != null || x.text))) rowsI.push({ measure: r.label!, values: { [prev]: fmtv(r), [latest]: null }, change: "not in latest submission", flag: "dropped" });
   const incPeople = val(o, "income_people"), incCr = val(o, "income_enabled_cr"), incAvg = val(o, "income_avg_increase");

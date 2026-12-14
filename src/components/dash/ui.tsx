@@ -310,7 +310,7 @@ export function Hero({ k, v, s, rows, ft, tip, pill }: { k: string; v: string; s
     {ft?.length ? <div className="ft">{ft.map(x => <div key={x.t} className={x.onClick ? "click" : ""} onClick={x.onClick}><b>{x.b}</b>{x.t}</div>)}</div> : null}</div>;
 }
 export function St({ k, v, s, tip, red, grey, onClick }: { k: string; v: React.ReactNode; s?: React.ReactNode; tip?: Tip | null; red?: boolean; grey?: boolean; onClick?: () => void }) {
-  return <div className={`st${onClick ? " click" : ""}`} onClick={onClick}><Info tip={tip} /><div className="k">{k}</div><div className={`v${red ? " r" : ""}${grey ? " g" : ""}`}>{v}</div>{s ? <div className="s">{s}</div> : null}</div>;
+  return <div className={`st${onClick ? " click" : ""}`} onClick={onClick}><Info tip={tip} /><div className="k">{k}</div><div className={`v${red ? " r" : ""}${grey ? " g" : ""}`}>{typeof v === "string" && v.length > 9 ? <span className="vm">{v}</span> : v}</div>{s ? <div className="s">{s}</div> : null}</div>;
 }
 export function Panel({ hero, children }: { hero: React.ReactNode; children: React.ReactNode }) { return <div className="wrap">{hero}<div className="grid10">{children}</div></div>; }
 export function Card({ span, title, lede, tip, children, className = "" }: { span: number; title: React.ReactNode; lede?: React.ReactNode; tip?: Tip | null; children: React.ReactNode; className?: string }) {

@@ -168,18 +168,19 @@ describe.skipIf(!have)("speed", () => {
 });
 
 describe.skipIf(!have)("11 Dec 2026 feedback and data audit", () => {
-  it("catalytic capital is the headline: ₹136.05 Cr, 68 receipts, five points to confirm", () => {
+  it("catalytic capital is the headline: ₹136.05 Cr, 68 receipts", () => {
     const r = computeOverview(D, {});
     expect(Cr(r.catalytic.total)).toBe(136.05); expect(r.catalytic.rows).toBe(68); expect(r.catalytic.open.length).toBe(5);
     expect(Cr(r.catalytic.altTotal)).toBe(123.14); // on the TNF rows' other column
     expect(Math.round(r.catalytic.usd / 1e4) / 100).toBe(14.7); // US$ at ₹92.554 (RBI reference rate, 8 Dec 2026)
     expect(Cr(computeOverview(D, { sector: "health_wellbeing" }).catalytic.total)).toBe(136.05); // a portfolio total: filters don't change it
-    expect((r as any).firstCheque).toBeUndefined(); // parked at the team's request
+    expect((r as any).firstCheque.tip).toBeTruthy(); // the first-cheque tile stays on the overview
   });
   it("every cohort is a row with the register's dates; the multiplier is labelled by cohort name", () => {
     const r = computeOverview(D, {});
     const n1 = r.cohortTable.find(c => c.key === "incubator|N/1")!; expect([n1.name, n1.start, n1.end, n1.orgs]).toEqual(["Incubator cohort 1", "May 2019", "Jul 2019", 9]);
-    expect(r.cohortTable.find(c => c.key === "incubator|N/12")!.linked).toBe(false);
+    const n12 = r.cohortTable.find(c => c.key === "incubator|N/12")!; expect([n12.linked, n12.orgs]).toEqual([true, 9]); // found through their N12 grants
+    for (const p of ["incubator", "accelerator", "pragati"]) { const o = computeOverview(D, { programme: p }); expect(Cr(o.cohortTable.filter(c => c.programmeId === p).reduce((t, c) => t + c.grants, 0))).toBe(Cr(o.capital.total)); } // cohort grants add up to the headline
     expect(r.cohorts.incubator.find(c => c.cohort === "N/8")!.name).toBe("cohort 4");
   });
   it("document-proven corrections are applied; other findings wait for an Admin", async () => {

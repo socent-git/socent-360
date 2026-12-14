@@ -867,7 +867,7 @@
   {
    "point": "Catalytic capital unlocked should be the main number on the overview tab.",
    "status": "done",
-   "how": "The overview's headline is now catalytic capital: ₹136.05 Cr, from Subhashree's table of 11 Dec 2026, flagged as awaiting confirmation of five points."
+   "how": "The overview's headline is catalytic capital: ₹136.05 Cr, from Subhashree's table of 11 Dec 2026. It shows on the all-programmes view only."
   },
   {
    "point": "The programme-wise view should switch by programme, not by sector.",
@@ -882,7 +882,7 @@
   {
    "point": "One sector per organisation, with a 'see also' list for related sectors.",
    "status": "done",
-   "how": "Each organisation counts in one sector (the Catalysts for Change sector; 'provisional' for the 67 without a Catalysts profile). Sectors an organisation also ticked in its July 2026 submission appear as 'see also', never in sector totals."
+   "how": "Each organisation counts in one sector (the Catalysts for Change sector, or the directory's sector for the 67 without a Catalysts profile). Sectors an organisation also ticked in its July 2026 submission appear as 'see also', never in sector totals."
   },
   {
    "point": "Remove the 'per rupee' section and the 'number of states' section from the impact tab.",
@@ -910,9 +910,9 @@
    "how": "Funder comes from the donor on each grant. Participant groups are filled only where a cohort book or the Catalysts for Change book names them, with the words shown as evidence."
   },
   {
-   "point": "First-cheque tracking (point 2) and ecosystem connections (point 6).",
+   "point": "Ecosystem connections (point 6).",
    "status": "parked",
-   "how": "Parked at Subhashree's request on 11 Dec 2026. The first-cheque tile is removed from the overview until the data is agreed."
+   "how": "Parked at Subhashree's request on 11 Dec 2026. The first-cheque tile stays on the overview."
   }
  ]
 }

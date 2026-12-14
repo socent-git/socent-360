@@ -17,7 +17,7 @@ export function ConflictsClient() {
   const audit = (rows || []).filter(c => c.measure?.startsWith("review:")), other = (rows || []).filter(c => !c.measure?.startsWith("review:"));
   const Btns = ({ c, a }: { c: any; a?: boolean }) => <td style={{ whiteSpace: "nowrap" }}><button className="btn primary" disabled={busy === c.id} onClick={() => decide(c, "use_new")}>{a ? "Use the other value" : "Use new value"}</button> <button className="btn" disabled={busy === c.id} onClick={() => decide(c, "keep_current")}>Keep current</button></td>;
   return <section className="panel"><h2>data conflicts</h2>
-    <p className="small muted" style={{ maxWidth: "86ch" }}>A conflict is a value that disagrees with what SocEnt 360 already holds. Until you decide, the dashboard keeps using the current value and marks it “being checked” on the organisation’s profile. Whichever you choose, the other is kept in the history.</p>
+    <p className="small muted" style={{ maxWidth: "86ch" }}>A conflict is a value that disagrees with what SocEnt 360 already holds. Until you decide, the dashboard keeps using the current value. Whichever you choose, the other is kept in the history.</p>
     {rows === null ? <p className="muted">Loading…</p> : !rows.length ? <div className="notice">No conflicts to review.</div> : <>
       {audit.length ? <><h3 style={{ margin: "18px 0 4px" }}>from the data audit of 11 dec 2026 · {audit.length} to decide</h3>
         <p className="small muted" style={{ maxWidth: "86ch", marginTop: 0 }}>Two of our own records disagree and neither is clearly right. The audit names the other value and where it comes from. Pick one.</p>

@@ -30,6 +30,17 @@ export function cohortLabel(D: Data, programme: string, code: string) {
   const nm = c ? cohortName(c) : null;
   return { name: nm ? nm.replace(/^Incubator cohort /, "cohort ").replace(/^Accelerator cohort /, "cohort ") : code, year: c?.start ? c.start.slice(0, 4) : null, code, start: monthLabel(c?.start || null), end: monthLabel(c?.end || null), named: !!nm };
 }
+/* the organisations in a cohort: those the register links to it, plus those with a grant whose tracker row names it
+   (N7 = N/7, A1 = A/1, Pragati "Cohort 2" = the second Pragati cohort). A grant counts in that one cohort only. */
+const normC = (x: string | null) => String(x || "").toUpperCase().replace(/[\s/]/g, "");
+export function grantInCohort(D: Data, c: { id: string; programme: string; code: string }, g: { programme: string | null; cohortLabel: string | null }) {
+  if (g.programme !== c.programme) return false;
+  if (c.programme === "pragati") { const idx = D.cohorts.filter(x => x.programme === "pragati").sort((a, b) => String(a.start).localeCompare(String(b.start))).findIndex(x => x.id === c.id); const n = /cohort\s*(\d+)/i.exec(g.cohortLabel || "")?.[1]; return (n ? Number(n) : 1) === idx + 1; }
+  return normC(g.cohortLabel) === normC(c.code);
+}
+export function cohortOrgs(D: Data, c: { id: string; programme: string; code: string }, orgs: Org[]) {
+  return orgs.filter(o => o.memberships.some(m => m.programme === c.programme && m.cohortCode === c.code) || o.grants.some(g => grantInCohort(D, c, g)));
+}
 export function multiplier(orgs: Org[], D: Data, filtered: boolean) {
   const src: { period: string | null; num: number | null }[] = [...orgs.flatMap(o => all(o, "incubator_gm")), ...(filtered ? [] : [...D.subjects.values()].flatMap(s => all(s, "incubator_gm")))];
   const recs = src.filter(r => r.num != null);
@@ -60,12 +71,16 @@ export function computeOverview(D: Data, f: Filters) {
   const ENT: Record<string, string> = { NLF: "Nudge Lifeskills Foundation (NLF)", EP: "EP", AIC: "AIC N/Core", TNF: "The/Nudge Foundation (TNF)", "Not attributed": "Rows with no entity" };
   const ccOpen: string[] = ccR.find(r => r.extra?.open)?.extra?.open || [];
   const altTotal = sum(ccR.map(r => r.extra?.altAmount ?? r.num));
-  const catalytic = { total: ccTotal, usd: ccTotal / fx.rate, rows: ccR.length, donors: new Set(ccR.map(r => String(r.label || "").replace(/\s*(\d+|NCore|Ncore|N Core|N\/Core|CSI|25|24|-)\s*$/g, "").trim().toLowerCase())).size,
+  /* catalytic capital is recorded for the incubator only; for other programmes it is not available */
+  const catalytic = { applies: !f.programme || f.programme === "incubator", total: ccTotal, usd: ccTotal / fx.rate, rows: ccR.length, donors: new Set(ccR.map(r => String(r.label || "").replace(/\s*(\d+|NCore|Ncore|N Core|N\/Core|CSI|25|24|-)\s*$/g, "").trim().toLowerCase())).size,
     byEntity: [...ent.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ key: k, label: ENT[k] || k, value: v })), open: ccOpen, altTotal, statedTotal: ccR.find(r => r.extra?.statedTotal)?.extra?.statedTotal ?? null,
     unattributed: ccR.filter(r => !r.extra?.entity).length, dr: ccR.filter(r => r.extra?.dr).length,
     table: ccR.map(r => ({ sn: r.extra?.sn ?? null, entity: r.extra?.entity || null, donor: r.label, amount: r.num, alt: r.extra?.altAmount ?? null, dr: !!r.extra?.dr })),
-    tip: { definition: "Total funds raised by the^delta to support organisations (Subhashree Dutta's definition, 11 Dec 2026). A portfolio total: it is not split by organisation, so it does not change with the filters. Awaiting confirmation: " + ccOpen.join(" "),
+    tip: { definition: "Total funds raised by the^delta to support organisations (Subhashree Dutta's definition, 11 Dec 2026). Recorded for the incubator; it is not split by organisation, so it does not change with the filters. Summed as sent; receipts with no entity recorded are shown together.",
       source: "Table sent by Subhashree Dutta on 11 Dec 2026, summed as sent (Collection (INR) column)", period: "To 11 Dec 2026", coverage: `${ccR.length} rows · US$ at ₹${fx.rate} per US$ (${fx.label})` } as Tip };
+
+  /* first cheque: kept on the overview; it fills in once the register has a "first institutional funder?" field */
+  const firstCheque = { tip: { definition: "Organisations where the^delta was the first institutional funder.", source: "Not yet in the register", period: "—", coverage: "Needs one field: “First institutional funder?”" } as Tip };
 
   const progCounts = D.programmes.map(p => ({ id: p.id, name: p.name, n: orgs.filter(o => o.programmes.includes(p.id)).length }));
 
@@ -126,12 +141,14 @@ export function computeOverview(D: Data, f: Filters) {
   const awardOrgs = new Set(orgs.filter(o => all(o, "award").length).map(o => o.id)).size;
   const unmatched = aw.filter(a => !orgs.some(o => o.name === a.org)).length;
   const bookTotal = filtered ? null : val(P(D), "awards_book_total");
-  const awards = { total: aw.length, orgs: awardOrgs, bookTotal, top: [...named.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 8).map(([k, v]) => ({ award: k, n: v.n, people: v.people.sort((a, b) => String(b.year).localeCompare(String(a.year))) })),
+  const awards = { total: aw.length, orgs: awardOrgs, bookTotal, top: [...named.entries()].sort((a, b) => b[1].n - a[1].n || a[0].localeCompare(b[0])).map(([k, v]) => ({ award: k, n: v.n, people: v.people.sort((a, b) => String(b.year).localeCompare(String(a.year))) })),
     tip: { definition: "Awards and recognitions received by alumni organisations or their founders: named awards plus other awards listed in the tally.", source: "Catalysts for Change awards tally", period: "To June 2026", coverage: `${awardOrgs} organisations in the register${unmatched ? ` · ${unmatched} awards to organisations outside it` : ""}${bookTotal ? ` · the book printed ${bookTotal}; ${bookTotal - aw.length} source entries have no organisation name` : ""}` } as Tip };
 
   /* funding journey */
   const jj = STAGES.map(([p, stage, label, slabel]) => { const gs = g.filter(x => x.programme === p && (stage ? x.stage === stage : true)); return { programme: label, stage: slabel, p, s: stage, ids: new Set(gs.map(x => x.orgId).filter(Boolean) as string[]), amount: sum(gs.map(x => x.amount)) }; });
-  const [inc, aS, aC, pS, pC] = jj.map(j => j.ids);
+  /* where each stage's organisations came from looks at all their grants, even when one programme is selected */
+  const gAll = f.programme ? grantsIn(D, { ...f, programme: undefined }, orgs) : g;
+  const [inc, aS, aC, pS, pC] = STAGES.map(([p, stage]) => new Set(gAll.filter(x => x.programme === p && (stage ? x.stage === stage : true)).map(x => x.orgId).filter(Boolean) as string[]));
   const n = (a: Set<string>, b: Set<string>) => [...a].filter(x => b.has(x)).length;
   const earlier = new Set([...inc, ...aS, ...aC]);
   const links = [null, n(aS, inc), n(aC, aS), n(pS, earlier), n(pC, pS)];
@@ -158,20 +175,25 @@ export function computeOverview(D: Data, f: Filters) {
   const accCohorts = D.cohorts.filter(c => c.programme === "accelerator" && !c.legacy).map(c => ({ cohort: c.code, orgs: orgs.filter(o => o.cohorts.includes(c.id)).length })).filter(c => c.orgs);
   /* every cohort as a row: name, code, dates (register only), organisations; click to see them */
   const PN: Record<string, string> = Object.fromEntries(D.programmes.map(p => [p.id, p.name]));
-  const cohortTable = D.cohorts.map(c => { const os = orgs.filter(o => o.memberships.some(m => m.programme === c.programme && m.cohortCode === c.code));
+  const progOnly = Object.entries(f).every(([k, v]) => !v || k === "programme");   /* no filter, or a programme only: show every dated cohort */
+  const cohortTable = D.cohorts.map(c => { const os = cohortOrgs(D, c, orgs);
     const gmv = c.programme === "incubator" ? gm.cohorts.find(x => x.cohort === c.code) : null;
     /* a cohort in the timeline whose organisations the register does not link to it: show the cohort metrics' count, not clickable */
-    const metricN = c.programme === "incubator" && !os.length && !filtered ? (D.cohortRows.get(c.code)?.[0]?.num ?? null) : null;
+    const metricN = c.programme === "incubator" && !os.length && progOnly ? (D.cohortRows.get(c.code)?.[0]?.num ?? null) : null;
+    const gs = grantsIn(D, f, orgs).filter(x => grantInCohort(D, c, x));
     return { key: `${c.programme}|${c.code}`, programme: PN[c.programme] || (c.programme === "pragati" ? "Pragati AI for Impact" : c.programme), programmeId: c.programme, code: c.code, name: cohortName(c), start: monthLabel(c.start), end: c.end ? monthLabel(c.end) : null, ongoing: !!c.start && !c.end,
-      orgs: os.length || metricN || 0, linked: os.length > 0, multiplier: gmv?.value ?? null, gmOrgs: gmv?.orgs ?? null, legacy: c.legacy }; })
-    .filter(c => c.orgs || (!filtered && c.start));   /* the register's order: programme, then start date */   /* the register's order: programme, then start date */
+      startIso: c.start, endIso: c.end, dateSource: /Confirmed by the/.test(c.schedule || "") ? "confirmed by the^delta team, 11 Dec 2026" : c.start ? "register cohort timeline" : null,
+      orgs: os.length || metricN || 0, linked: os.length > 0, multiplier: gmv?.value ?? null, gmOrgs: gmv?.orgs ?? null, legacy: c.legacy,
+      grants: sum(gs.map(x => x.amount)), grantN: gs.length, closed: os.filter(o => /closed/i.test(o.bookStatus || "")).length,
+      names: os.map(o => o.name).sort((a, b) => a.localeCompare(b)) }; })
+    .filter(c => c.orgs || (progOnly && c.start));   /* the register's order: programme, then start date */
   /* who the organisations serve (from book text only) */
   const groups = GROUPS.map(g => ({ id: g.id, label: g.label, n: orgs.filter(o => o.groups.some(x => x.id === g.id)).length })).filter(g => g.n).sort((a, b) => b.n - a.n);
   const groupsKnown = orgs.filter(o => o.groups.length).length;
 
   return {
-    header: { importedAt: D.importedAt, fileName: D.fileName }, filters: f, filtered,
-    capital: { ...capital, usd: T / fx.rate }, catalytic, fx, supported, status, founders: foundersOut, raised: { ...raised, usd: raised.total * 1e7 / fx.rate }, participants, employees, multiplier: gmOut, awards,
+    header: { importedAt: D.importedAt, fileName: D.fileName, total: D.orgs.length }, filters: f, filtered,
+    firstCheque, capital: { ...capital, usd: T / fx.rate }, catalytic, fx, supported, status, founders: foundersOut, raised: { ...raised, usd: raised.total * 1e7 / fx.rate }, participants, employees, multiplier: gmOut, awards,
     groups: { list: groups, known: groupsKnown, tip: { definition: "Who alumni programmes serve, filled only where a cohort book or the Catalysts for Change book names the group; the words are kept as evidence on each profile. An organisation can serve several groups.", source: "Cohort books; Catalysts for Change book (profiles and July 2026 submissions)", period: "As written in the books", coverage: `${groupsKnown} of ${orgs.length} organisations named a group` } as Tip },
     cohortTable,
     journey, maps, sectors, sectorsMeta, donors: topDonors.slice(0, 6).map(([d, v]) => ({ donor: d, value: v })), topDonorShare: T && topDonors[0] ? topDonors[0][1] / T : null, topDonor: topDonors[0]?.[0] || null,
@@ -195,7 +217,7 @@ export function drill(D: Data, f: Filters, kind: string, key: string) {
   else if (kind === "stream") { orgs = orgs.filter(o => g(o).some(x => x.stream === key)); title = key; }
   else if (kind === "award") { orgs = orgs.filter(o => all(o, "award").some(a => a.label === key)); title = key; }
   else if (kind === "pan") { orgs = orgs.filter(o => o.panIndia); title = "Working across India"; }
-  else if (kind === "cohort") { const [p, code] = key.split("|"); orgs = orgs.filter(o => o.memberships.some(m => m.programme === p && m.cohortCode === code)); const c = D.cohorts.find(x => x.programme === p && x.code === code); const nm = c ? cohortName(c) : null;
+  else if (kind === "cohort") { const [p, code] = key.split("|"); const cc0 = D.cohorts.find(x => x.programme === p && x.code === code); orgs = cc0 ? cohortOrgs(D, cc0, orgs) : []; const c = D.cohorts.find(x => x.programme === p && x.code === code); const nm = c ? cohortName(c) : null;
     title = `${nm || D.programmes.find(x => x.id === p)?.name || p} · ${code}${c?.start ? ` · ${monthLabel(c.start)}${c.end ? ` – ${monthLabel(c.end)}` : " – ongoing"}` : ""}`; }
   else if (kind === "group") { orgs = orgs.filter(o => o.groups.some(g => g.id === key)); title = `Serving ${GROUP_LABEL[key] || key}`; }
   else if (kind === "seealso") { orgs = scope(D, { ...f, sector: undefined }).filter(o => o.alsoSectors.includes(key)); title = `Also working in ${SECTOR_NAME[key] || key} (see also)`; }

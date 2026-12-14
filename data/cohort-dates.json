@@ -1,0 +1,9 @@
+{
+  "_about": "Cohort dates the register's COHORT TIMELINE does not have, confirmed by the^delta team on 11 Dec 2026. Used only where the register has no date; the register wins if it later records one.",
+  "source": "Confirmed by the^delta team, 11 Dec 2026",
+  "incubator": {
+    "N/T1": { "label": "Tech cohort 1", "start": "2018-05-01", "end": "2018-12-31" },
+    "N/T2": { "label": "Tech cohort 2", "start": "2019-02-01", "end": "2019-08-31" },
+    "N/T3": { "label": "Tech cohort 3", "start": "2020-03-01", "end": "2020-09-30" }
+  }
+}

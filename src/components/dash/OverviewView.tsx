@@ -146,5 +146,5 @@ function ProgrammeAbout({ id, name, d }: { id: string; name: string; d: any }) {
   const when = yrs.length ? (yrs[0] === yrs[yrs.length - 1] ? `in ${yrs[0]}` : `from ${yrs[0]} to ${yrs[yrs.length - 1]}`) : "";
   const top = [...(d.sectors || [])].filter((x: any) => x.n).sort((a: any, b: any) => b.n - a.n)[0];
   const facts = [`${plural(Math.max(coh.length, 1), "cohort")}${when ? ` ${when}` : ""}`, plural(d.supported.n, "organisation"), d.capital.total ? `${cr(d.capital.total)} in grants` : null, top ? `most in ${top.name}` : null].filter(Boolean).join(" · ");
-  return <section className="pabout"><h2>about {name}</h2>{info.about ? <p>{info.about}</p> : null}<p className="facts">{facts}</p></section>;
+  return <section className="pabout"><h2>about {name}</h2>{info.about ? <p title={info.source ? `source: ${info.source}` : undefined}>{info.about}</p> : null}<p className="facts">{facts}</p></section>;
 }

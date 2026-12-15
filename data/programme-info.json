@@ -1,8 +1,8 @@
 {
-  "_about": "One or two sentences per programme, shown at the top of its tab above the facts from the data. Leave 'about' empty to show only the facts. Written by the^delta team.",
-  "incubator": { "about": "" },
-  "accelerator": { "about": "" },
-  "pragati": { "about": "" },
-  "launchpad": { "about": "" },
-  "meri_mitti": { "about": "" }
+  "_about": "One or two sentences per programme, shown at the top of its tab above the facts from the data. Leave 'about' empty to show only the facts. Sources: the^delta three-year partnership deck FY2027–30 (incubator, accelerator, Pragati AI for Impact); Meri Mitti Challenge & Cohort deck; Launchpad Cohort Book.",
+  "incubator": { "about": "stage 1 of a 21-month journey: 9 months for early-stage founders (organisations 0–3 years old) to build and validate their model, with a grant, bootcamps, masterclasses, an anchor mentor and the^delta’s expertise.", "source": "the^delta three-year partnership deck, FY2027–30" },
+  "accelerator": { "about": "stage 2 of the journey: 12 months for growth-stage organisations (under 5 years old) to scale proven models, building the leadership, systems and capital to deliver at scale, often through government and markets.", "source": "the^delta three-year partnership deck, FY2027–30" },
+  "pragati": { "about": "a partnership with Meta: 12 months for scaled and AI-native organisations to seed, scale and evangelise AI solutions. Cohorts 1–2 (2024–2026) backed 14 nonprofits building on WhatsApp and Llama, with M&E by 10x Impact Labs and technical mentoring from ARTPARK@IISc.", "source": "the^delta three-year partnership deck, FY2027–30 (Meta slide)" },
+  "launchpad": { "about": "", "source": "Launchpad Cohort Book (describes the five organisations, not the programme)" },
+  "meri_mitti": { "about": "the Meri Mitti Challenge & Cohort, part of Project Pioneer, backed problem-solving for better land access and ownership for women in rural communities. From 280+ applications (2% selected), five organisations joined in November 2021 to work on women’s land rights: land-based livelihoods, legal aid, institutional support and social equity. 80% are led by women.", "source": "The/Nudge Meri Mitti Challenge & Cohort deck" }
 }

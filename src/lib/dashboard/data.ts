@@ -1,6 +1,9 @@
 /* SocEnt 360 · dashboard data. Everything shown is calculated from ACTIVE readings, grants and memberships.
    Loaded once and reused until the data changes (any import, undo or conflict decision). */
 import type { Q } from "../register/db-types";
+import GADD from "../../../data/grant-additions.json";
+import PTOT from "../../../data/programme-totals.json";
+import CDATES from "../../../data/cohort-dates.json";
 import MAP from "../../data/india-map.json";
 import { parseOperatingGeography } from "../register/geography";
 
@@ -111,6 +114,13 @@ async function reload(db: Q): Promise<Data | null> {
     else { const s = subjects.get(r.subject) || { name: r.subject, r: new Map() }; push(s.r, r.measure, x); subjects.set(r.subject, s); }
   }
   const G: Grant[] = grants.map((g: any) => ({ orgId: g.org_id, label: g.source_org_label, stream: g.stream, kind: g.stream_kind, programme: g.programme_id, stage: g.stage, cohortLabel: g.cohort_label, period: g.grant_period, donor: g.donor, amount: g.amount }));
+  /* rows the register can't read (shifted columns, "see below") and Launchpad's programme total: counted on the team's instruction, 15 Dec 2026.
+     Each is skipped if the register already has a grant with the same donor and amount, so fixing the register never double counts. */
+  { const byCode = new Map(orgs.map((o: any) => [o.org_code, o.id]));
+    const has = (donor: string, amt: number) => G.some(g => Math.abs(g.amount - amt) < 1 && (!donor || (g.donor || "").toLowerCase().includes(donor.toLowerCase().split(" ")[0])));
+    for (const a of (GADD as any).rows) if (!has(a.donor, a.amount)) G.push({ orgId: a.org_code ? (byCode.get(a.org_code) as string) ?? null : null, label: a.label, stream: "Other grants", kind: "funding_stream", programme: null, stage: null, cohortLabel: null, period: a.period, donor: a.donor, amount: a.amount });
+    for (const [pid, t] of Object.entries(PTOT as any)) { if (pid === "note") continue; const x = t as any;
+      if (!G.some(g => g.programme === pid)) G.push({ orgId: null, label: `${pid} programme total (no grant-by-grant record)`, stream: "Launchpad", kind: "programme", programme: pid, stage: null, cohortLabel: null, period: null, donor: null, amount: x.amount }); } }
   for (const g of G) if (g.orgId) { const o = byId.get(g.orgId); if (o) { o.grants.push(g); const d = g.donor || "Not specified"; if (!o.funders.includes(d)) o.funders.push(d); } }
   for (const m of mems) { const o = byId.get(m.org_id); if (!o) continue; o.memberships.push({ programme: m.programme_id, cohortId: m.cohort_id, cohortCode: m.code, track: m.track }); if (!o.programmes.includes(m.programme_id)) o.programmes.push(m.programme_id); if (m.cohort_id && !o.cohorts.includes(m.cohort_id)) o.cohorts.push(m.cohort_id); }
   const al = new Map<string, string[]>(); for (const a of aliases) (al.get(a.org_id) || al.set(a.org_id, []).get(a.org_id)!).push(a.alias);
@@ -146,7 +156,13 @@ async function reload(db: Q): Promise<Data | null> {
     if (o.attr.legal_name) o.legal = o.attr.legal_name;
   }
   cache = { version: v.v, importedAt: imp[0]?.imported_at || null, fileName: imp[0]?.file_name || null, orgs: [...byId.values()], byId, subjects, portfolio, cohortRows, grants: G,
-    programmes: progs, cohorts: cohorts.map((c: any) => ({ id: c.id, programme: c.programme_id, code: c.code, sort: c.sort_key, legacy: c.is_legacy_code, start: c.start_date, end: c.end_date, schedule: c.schedule_label })), aliases: al };
+    programmes: progs, cohorts: cohorts.map((c: any) => { const t = (CDATES as any)[c.programme_id]?.[c.code]; /* team-confirmed dates (data/cohort-dates.json) fill in until the register is re-imported */
+      return { id: c.id, programme: c.programme_id, code: c.code, sort: c.sort_key, legacy: c.is_legacy_code && !t, start: c.start_date || t?.start || null, end: c.end_date || t?.end || null, schedule: c.schedule_label || (t ? `${t.label} · ${t.source || (CDATES as any).source}` : null) }; }), aliases: al };
+  /* programmes the register gives no cohort list (Launchpad, Meri Mitti) ran one cohort each (the^delta team, 14 Dec 2026): every member belongs to it */
+  for (const p of ["launchpad", "meri_mitti"]) { if (cache.cohorts.some(c => c.programme === p)) continue;
+    const t = (CDATES as any)[p]?.["Cohort 1"]; const id = `one:${p}`;
+    cache.cohorts.push({ id, programme: p, code: "Cohort 1", sort: 900, legacy: false, start: t?.start || null, end: t?.end || null, schedule: "Cohort 1" });
+    for (const o of cache.orgs) for (const m of o.memberships) if (m.programme === p && !m.cohortId) { m.cohortId = id; m.cohortCode = "Cohort 1"; if (!o.cohorts.includes(id)) o.cohorts.push(id); } }
   return cache;
 }
 
@@ -159,6 +175,8 @@ export function cohortName(c: { programme: string; code: string; schedule: strin
   if ((m = /^accelerator cohort\s*(\d+)/i.exec(sch))) return `Accelerator cohort ${m[1]}`;
   if ((m = /^cohort\s*(\d+)/i.exec(sch))) return `Incubator cohort ${m[1]}`;
   if ((m = /^tech cohort\s*(\d+)/i.exec(sch))) return `Incubator tech cohort ${m[1]}`;
+  if (c.programme === "launchpad") return "Launchpad cohort 1";
+  if (c.programme === "meri_mitti") return "Meri Mitti cohort 1";
   return null;
 }
 
@@ -195,7 +213,7 @@ export function options(D: Data) {
     cohort: (() => { const seen = new Map<string, { value: string; label: string; programme: string; sort: number }>();
       for (const o of D.orgs) for (const m of o.memberships) { if (!m.cohortCode) continue; const v = `${m.programme}|${m.cohortCode}`;
         if (!seen.has(v)) { const c = D.cohorts.find(c => c.programme === m.programme && c.code === m.cohortCode); const nm = c ? cohortName(c) : null;
-          seen.set(v, { value: v, label: nm ? `${nm} (${m.cohortCode})` : `${D.programmes.find(p => p.id === m.programme)?.name || m.programme} · ${m.cohortCode}`, programme: m.programme, sort: c?.sort ?? 999 }); } }
+          seen.set(v, { value: v, label: nm ? (/^Cohort /.test(m.cohortCode) ? nm : `${nm} (${m.cohortCode})`) : `${D.programmes.find(p => p.id === m.programme)?.name || m.programme} · ${m.cohortCode}`, programme: m.programme, sort: c?.sort ?? 999 }); } }
       return [...seen.values()].sort((a, b) => a.programme.localeCompare(b.programme) || a.sort - b.sort || a.label.localeCompare(b.label)).map(({ sort, ...x }) => x); })(), state: states, org: D.orgs.map(o => ({ value: o.id, label: o.name })).sort((a, b) => a.label.localeCompare(b.label)),
     funder: (() => { const m = new Map<string, number>(); for (const g of D.grants) if (g.orgId) m.set(g.donor || "Not specified", (m.get(g.donor || "Not specified") || 0) + g.amount);
       return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => ({ value: d, label: d })); })(),

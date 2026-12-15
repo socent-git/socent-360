@@ -7,7 +7,7 @@ export const fx = { rate: (FX as any).inr_per_usd as number, date: (FX as any).d
 
 export interface Tip { definition: string; source: string; period: string; coverage: string }
 const STAGES = [["incubator", null, "Incubator", "Grant"], ["accelerator", "Seed", "Accelerator", "Seed"], ["accelerator", "Scale", "Accelerator", "Scale"], ["pragati", "Seed", "Pragati AI for Impact", "Seed"], ["pragati", "Scale", "Pragati AI for Impact", "Scale"]] as const;
-const STREAM_ORDER = ["Accelerator", "Pragati AI for Impact", "Incubator", "Meta exit grant", "Other grants", "AIC grant", "Meri Mitti"];
+const STREAM_ORDER = ["Accelerator", "Pragati AI for Impact", "Incubator", "Meta exit grant", "Other grants", "AIC grant", "Meri Mitti", "Launchpad"];
 const P = (D: Data) => ({ r: D.portfolio }) as unknown as Subject;
 
 /* founders: one record per organisation (programme records), with team-confirmed corrections */
@@ -64,7 +64,7 @@ export function computeOverview(D: Data, f: Filters) {
   const topDonors = [...donors.entries()].sort((a, b) => b[1] - a[1]);
   const funded = new Set(g.map(x => x.orgId).filter(Boolean)).size;
   const capital = { total: T, streams, grants: g.length, orgsFunded: funded, donors: donors.size,
-    tip: { definition: "Grant money the^delta paid to alumni organisations, summed across every disbursed grant.", source: "Grant tracker (FUNDING TXN AUDIT)", period: "All grants to date", coverage: `${g.length} grants · ${funded} organisations` } as Tip };
+    tip: { definition: "Grant money the^delta paid to alumni organisations, summed across every disbursed grant.", source: "Grant tracker (FUNDING TXN AUDIT). Also counted: five tracker rows with shifted columns (Omidyar ₹2.19 Cr, Omidyar research innovation ₹1.13 Cr, Aquasafi ₹0.98 Cr, Mitti Cafe ₹0.19 Cr, SEARCH ₹0.09 Cr; three name no organisation) and Launchpad's programme total of ₹0.60 Cr, on the team's instruction, 15 Dec 2026", period: "All grants to date", coverage: `${g.length} grants · ${funded} organisations` } as Tip };
   /* a programme with no grant-by-grant record (Launchpad): show the register's programme total, which can't be split by organisation, donor or cohort */
   const pt: any = f.programme && !g.length ? (PTOT as any)[f.programme] : null;
   if (pt && !Object.entries(f).some(([k, v]) => v && k !== "programme")) Object.assign(capital, { total: pt.amount, programmeOnly: true,

@@ -1,0 +1,8 @@
+{
+  "_about": "One or two sentences per programme, shown at the top of its tab above the facts from the data. Leave 'about' empty to show only the facts. Written by the^delta team.",
+  "incubator": { "about": "" },
+  "accelerator": { "about": "" },
+  "pragati": { "about": "" },
+  "launchpad": { "about": "" },
+  "meri_mitti": { "about": "" }
+}

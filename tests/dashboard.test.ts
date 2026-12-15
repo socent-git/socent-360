@@ -29,8 +29,8 @@ describe.skipIf(!have)("import", () => {
 describe.skipIf(!have)("overview (approved image)", () => {
   it("capital, organisations and status", () => {
     const r = computeOverview(D, {});
-    expect(Cr(r.capital.total)).toBe(81.08); expect(r.capital.grants).toBe(265); expect(r.capital.orgsFunded).toBe(144); expect(r.capital.donors).toBe(33);
-    expect(r.capital.streams.map(s => [s.name, Cr(s.value)])).toEqual([["Accelerator", 30.41], ["Pragati AI for Impact", 20.44], ["Incubator", 18.16], ["Meta exit grant", 5.69], ["Other grants", 3.18], ["AIC grant", 1.95], ["Meri Mitti", 1.25]]);
+    /* 81.08 from the tracker + 5.18 counted from data/grant-additions.json and Launchpad's programme total (15 Dec 2026) */ expect(Cr(r.capital.total)).toBe(86.26); expect(r.capital.grants).toBe(271); expect(r.capital.orgsFunded).toBe(144); expect(r.capital.donors).toBe(38);
+    expect(r.capital.streams.map(s => [s.name, Cr(s.value)])).toEqual([["Accelerator", 30.41], ["Pragati AI for Impact", 20.44], ["Incubator", 18.16], ["Meta exit grant", 5.69], ["Other grants", 7.76], ["AIC grant", 1.95], ["Meri Mitti", 1.25], ["Launchpad", 0.6]]);
     expect(r.supported.n).toBe(153); expect(r.supported.inBook).toBe(148);
     expect([r.status.universe, r.status.operating, r.status.closed, r.status.reported, r.status.nodata, r.status.mmlp]).toEqual([148, 133, 15, 98, 28, 7]);
     expect(r.status.review).toBe(2);
@@ -51,7 +51,7 @@ describe.skipIf(!have)("overview (approved image)", () => {
     expect(r.journey.map(j => j.link)).toEqual([null, 23, 17, 12, 3]);
     expect(r.maps.work.length).toBe(31); expect(r.maps.pan.length).toBe(6); expect(r.maps.hqRecorded).toBe(130); // + Project EduAccess: registered office in New Delhi (signed MoU, data audit 11 Dec 2026) expect(Math.round(r.maps.top3Share! * 100)).toBe(66);
     expect(r.sectors.map(s => s.n)).toEqual([40, 13, 10, 32, 12, 20, 26]); // AVA Creations is Employment, not Education
-    expect(r.donors[0].donor).toBe("Meta"); expect(Cr(r.donors[0].value)).toBe(37.59); expect(Math.round(r.topDonorShare! * 100)).toBe(46);
+    expect(r.donors[0].donor).toBe("Meta"); expect(Cr(r.donors[0].value)).toBe(37.59); expect(Math.round(r.topDonorShare! * 100)).toBe(44);
   });
   it("filters: Health & Well-being", () => {
     const r = computeOverview(D, { sector: "health_wellbeing" });

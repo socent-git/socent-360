@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import PINFO from "../../../data/programme-info.json";
 import { IndiaMap, Legend, ProgrammeTabs, FilterBar, Drill, DrillReq, useFilters, useData, cr, crv, usd, usdCr, n0, pct, big, plural, SC, SC2, SECTOR_COL, SECTOR_ORDER, LoadError, Skeleton, PageHead, PrintFoot, St, Card, Info, Hero, Panel, FILTER_KEYS } from "./ui";
 const CCOL = ["#ffffff", "#f2c7c7", "#e58f8f", "#d65c5c", "#c43a3a"];
 const GCOL = ["#363d3f", "#6e7475", "#9aa0a1", "#c4cbcb"];
@@ -34,7 +35,7 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
   /* the key figures, the same on every page; the grant multiplier is measured for the incubator only */
   const tiles = <>
     <St tip={d.supported.tip} k="organisations supported" v={n0(d.supported.n)} s={f.programme ? `of ${n0(d.header?.total)} in the portfolio` : `${plural(progs, "programme")} · 7 sectors`} onClick={() => open("all")} />
-    <St tip={st.tip} k="still operating" v={n0(st.operating)} s={<>{pct(st.pct)} of {n0(st.universe)} · <span className="rd lk" onClick={e => { e.stopPropagation(); open("status", "closed"); }}>{n0(st.closed)} shut down</span></>} />
+    <St tip={st.tip} k="still operating" v={n0(st.operating)} s={<>{st.universe < d.supported.n ? `${n0(st.universe)} of ${n0(d.supported.n)} have a status on record` : `${pct(st.pct)} of ${n0(st.universe)}`} · <span className="rd lk" onClick={e => { e.stopPropagation(); open("status", "closed"); }}>{n0(st.closed)} shut down</span></>} />
     <St tip={fo.tip} k="founders" v={n0(fo.total)} s={<>{pct(fo.womenPct)} women · {fo.trans} trans · {fo.lgbtqia} LGBTQIA+</>} />
     <St tip={d.raised.tip} k="capital raised by alumni" v={crv(d.raised.total)} s={<>{usdCr(d.raised.total)} · FY 2025-26</>} />
     <St tip={d.participants.tip} k="programme participants" v={big(d.participants.total, true)} s="life to date" />
@@ -56,6 +57,7 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
     <PageHead title="our portfolio at a glance" sub={`${plural(d.supported.n, "social enterprise")} · 7 sectors · ${plural(progs, "programme")}`} at={d.header.importedAt} f={f} options={d.options}>
       <ProgrammeTabs options={d.options} value={f.programme} onChange={v => set("programme", v)} />
       <FilterBar options={d.options} f={f} set={set} hide={["programme"]} />
+      {f.programme ? <ProgrammeAbout id={f.programme} name={(d.options.programme || []).find((p: any) => p.value === f.programme)?.label || f.programme} d={d} /> : null}
     </PageHead>
 
     {/* one header panel: the headline on the left, the key figures beside it (no stacked blocks) */}
@@ -69,7 +71,7 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
         rows={(stages.length > 1 ? stages.map((j: any) => ({ label: `${j.stage.toLowerCase()} · ${plural(j.orgs, "organisation")}`, value: j.amount, text: cr(j.amount), onClick: () => open("stage", j.key) }))
           : d.donors.slice(0, 5).map((x: any) => ({ label: x.donor, value: x.value, text: cr(x.value), onClick: () => set("funder", x.donor) })))}
         ft={[{ b: n0(coh.length), t: "cohorts" }, { b: c.programmeOnly ? "—" : n0(c.donors), t: "donors" }, { b: avgGrant != null && !c.programmeOnly ? cr(avgGrant) : "—", t: "per organisation" }]} />}>
-      <St tip={d.supported.tip} k="cohorts" v={n0(coh.length)} s={coh.length ? <>{coh.find((x: any) => x.start)?.start || "—"} to {[...coh].reverse().find((x: any) => x.start)?.end || "today"}</> : "none recorded"} />
+      <St tip={d.supported.tip} k="cohorts" v={n0(coh.length)} s={!coh.length ? "none recorded" : coh.some((x: any) => x.start) ? <>{coh.find((x: any) => x.start)?.start} to {[...coh].reverse().find((x: any) => x.start)?.end || "today"}</> : plural(d.supported.n, "organisation")} />
       {tiles}
     </Panel>}
     {d.filtered && !d.supported.n ? <div className="errbox"><b>No organisations match these filters.</b> <button type="button" className="linkish" onClick={() => FILTER_KEYS.forEach(k => set(k, undefined))}>reset all</button></div> : null}
@@ -122,16 +124,27 @@ export function OverviewView({ staff, initial }: { staff: boolean; initial?: { f
 function CohortTable({ rows, prog, incubator, avg, open }: { rows: any[]; prog: string; incubator: boolean; avg: number | null; open: (k: string, key?: string) => void }) {
   const shown = [...rows.filter(r => r.startIso).sort((a, b) => a.startIso.localeCompare(b.startIso)), ...rows.filter(r => !r.startIso)];
   const short = (r: any) => (r.programmeId === "pragati" ? `${(r.startIso || "").slice(0, 4) || r.code} cohort` : r.name ? r.name.replace(/^(Incubator|Accelerator) /, "") : `cohort ${r.code}`);
-  const span = (r: any) => { if (!r.start) return "dates not recorded"; const [m1, y1] = r.start.split(" "); if (!r.end) return `${r.start} – ongoing`; const [m2, y2] = r.end.split(" "); return y1 === y2 ? `${m1}–${m2} ${y1}` : `${m1} ${y1.slice(2)} – ${m2} ${y2.slice(2)}`; };
-  return <Card span={12} title={`${prog.toLowerCase()} cohorts`} lede={`${rows.length} cohorts · click a cohort to see its organisations`}
+  const span = (r: any) => { if (!r.start) return ""; const [m1, y1] = r.start.split(" "); if (!r.end) return `${r.start} – ongoing`; const [m2, y2] = r.end.split(" "); return y1 === y2 ? `${m1}–${m2} ${y1}` : `${m1} ${y1.slice(2)} – ${m2} ${y2.slice(2)}`; };
+  return <Card span={12} title={`${prog.toLowerCase()} cohorts`} lede={`${plural(rows.length, "cohort")} · click a cohort to see its organisations`}
     tip={{ definition: "Each cohort, when it ran, how many organisations it held and what was granted to them. A grant counts in the cohort named on its grant-tracker row.", source: "Master register › COHORT TIMELINE and programme memberships; grant tracker", period: "All cohorts to date", coverage: `${rows.length} cohorts` }}>
     <div className="cgrid">{shown.map(r => <button type="button" key={r.key} className="ccd" disabled={!r.linked} onClick={() => r.linked && open("cohort", r.key)} title={r.names?.length ? r.names.join(" · ") : undefined}>
-      <div className="h"><b>{short(r)}</b>{r.programmeId !== "pragati" ? <span className="code">{r.code}</span> : null}</div>
-      <div className="d">{span(r)}</div>
+      <div className="h"><b>{short(r)}</b>{r.programmeId === "incubator" || r.programmeId === "accelerator" ? <span className="code">{r.code}</span> : null}</div>
+      {span(r) ? <div className="d">{span(r)}</div> : null}
       <div className="n"><span><b>{r.orgs || "—"}</b>organisations</span><span><b>{r.grants ? cr(r.grants) : "—"}</b>granted</span>
         {incubator ? <span><b className={r.multiplier != null && avg != null && r.multiplier >= avg ? "rd" : ""}>{r.multiplier != null ? `${r.multiplier.toFixed(2)}x` : "—"}</b>multiplier</span> : null}</div>
       {r.closed ? <div className="x">{r.closed} shut down</div> : null}
     </button>)}</div>
     {incubator && avg != null ? <div className="note">multiplier in red: above the portfolio average of {avg.toFixed(2)}x</div> : null}
   </Card>;
+}
+
+/* a short description at the top of each programme tab: the team's own words (data/programme-info.json), then the facts from the data */
+function ProgrammeAbout({ id, name, d }: { id: string; name: string; d: any }) {
+  const info = (PINFO as any)[id] || {};
+  const coh = (d.cohortTable || []).filter((r: any) => r.programmeId === id);
+  const yrs = coh.map((r: any) => r.startIso && r.startIso.slice(0, 4)).filter(Boolean).sort();
+  const when = yrs.length ? (yrs[0] === yrs[yrs.length - 1] ? `in ${yrs[0]}` : `from ${yrs[0]} to ${yrs[yrs.length - 1]}`) : "";
+  const top = [...(d.sectors || [])].filter((x: any) => x.n).sort((a: any, b: any) => b.n - a.n)[0];
+  const facts = [`${plural(Math.max(coh.length, 1), "cohort")}${when ? ` ${when}` : ""}`, plural(d.supported.n, "organisation"), d.capital.total ? `${cr(d.capital.total)} in grants` : null, top ? `most in ${top.name}` : null].filter(Boolean).join(" · ");
+  return <section className="pabout"><h2>about {name}</h2>{info.about ? <p>{info.about}</p> : null}<p className="facts">{facts}</p></section>;
 }

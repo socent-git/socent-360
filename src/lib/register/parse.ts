@@ -124,9 +124,11 @@ export function parseRegister(buf: Buffer | ArrayBuffer | Uint8Array, opts: { fi
   T.rows.forEach((r, i) => {
     const sched = clean(r[0]), type = clean(r[1]), start = clean(r[2]), end = clean(r[3]), codes = clean(r[4]); if (!codes) return;
     if (/pragati/i.test(codes)) { const code = /2026/.test(codes) ? PRAGATI_2026 : PRAGATI_2025; cohorts.push({ programme: "pragati", code, label: `Pragati ${code}`, scheduleLabel: codes, start: monthYear(start, false), end: monthYear(end, true), legacy: false, sort: 0 }); return; }
-    const prog = /^A\//.test(codes) ? "accelerator" : "incubator";
+    /* the programme comes from the code, the schedule name or the type column, so a new Launchpad or Meri Mitti row lands in the right programme */
+    const both = `${codes} ${sched || ""} ${type || ""}`;
+    const prog = /launchpad|pre-?incubation/i.test(both) ? "launchpad" : /meri\s*mitti/i.test(both) ? "meri_mitti" : /^A\//.test(codes) || /^accelerat/i.test(sched || "") ? "accelerator" : "incubator";
     cohorts.push({ programme: prog, code: codes, label: codes, scheduleLabel: sched, start: monthYear(start, false), end: monthYear(end, true), legacy: false, sort: 0 });
-    void type; void i;
+    void i;
   });
   /* codes the timeline does not list; dates the team confirmed (data/cohort-dates.json) fill in where the register has none */
   for (const code of ["N/7", "N/T1", "N/T2", "N/T3"]) if (!cohorts.some(k => k.code === code)) { const t = (COHORT_DATES as any).incubator?.[code];

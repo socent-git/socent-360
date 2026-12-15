@@ -1,0 +1,11 @@
+{
+  "_about": "Grant tracker rows the importer can't read because their columns are shifted (the amount sits in the organisation column) or the organisation is 'see below'. Counted on the team's instruction, 15 Dec 2026, pending confirmation from the grants team. Skipped automatically if the register later carries the same donor and amount.",
+  "source": "Register › GRANT TRACKER TRANSACTIONS (Additional Grants sheet), rows with shifted columns; counted on the^delta team's instruction, 15 Dec 2026",
+  "rows": [
+    { "org_code": "ORG-013", "label": "Aquasafi", "donor": "Ashraya Hastha Trust", "amount": 9775112, "period": "March 2023 exit grant" },
+    { "org_code": "ORG-038", "label": "Mitti Cafe", "donor": "Balkrishna Industries Limited NCore", "amount": 1900000, "period": "March 2023 exit grant" },
+    { "org_code": null, "label": "Omidyar Network Fund Inc (organisation not named: 'see below')", "donor": "Omidyar Network Fund Inc", "amount": 21885000, "period": null },
+    { "org_code": null, "label": "Omidyar research innovation (organisation not named)", "donor": "Omidyar research innovation", "amount": 11331200, "period": "March 2023 exit grant" },
+    { "org_code": null, "label": "SEARCH (organisation not named)", "donor": "SEARCH", "amount": 880000, "period": "March 2023 exit grant" }
+  ]
+}
